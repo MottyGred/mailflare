@@ -3579,5 +3579,6 @@
 	"mobile.swipe.archive": "Archivar",
 	"mobile.swipe.inbox": "A la bandeja",
 	"mobile.swipe.read": "Marcar leído",
-	"mobile.swipe.unread": "No leído"
+	"mobile.swipe.unread": "No leído",
+	"mobile.swipe.move": "Mover"
 }
