@@ -86,6 +86,7 @@
 		{
 			"binding": "DB",
 			"database_name": "mailflare",
+			"database_id": "1fba5fc8-7596-4ed4-b760-c20ed7bdeecb",
 			"migrations_dir": "drizzle/migrations",
 		},
 	],
