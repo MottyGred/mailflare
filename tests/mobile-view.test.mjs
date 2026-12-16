@@ -10,7 +10,7 @@ const outDir = mkdtempSync(join(root, "node_modules", "mailflare-mobile-view-tes
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
-	entryPoints: { utils: join(root, "src/components/mobile/mobile-utils.ts"), expand: join(root, "src/lib/calendar/tool-occurrences.ts") },
+	entryPoints: { utils: join(root, "src/components/mobile/mobile-utils.ts"), expand: join(root, "src/lib/calendar/tool-occurrences.ts"), compose: join(root, "src/components/compose/sender-domain-utils.ts") },
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
 	bundle: true,
@@ -82,4 +82,13 @@ test("calendar rows from JSON expand into the week's occurrences", () => {
 	assert.deepEqual(occurrences[0].attendees, ["ana@x.do"]);
 	const moved = reviveOverrides({ evt_1: [{ occurrenceMs: Date.parse("2026-12-15T14:00:00Z"), startsAt: "2026-12-16T16:00:00Z", endsAt: "2026-12-16T17:00:00Z" }] });
 	assert.equal(expandToolEvents([row], start, end, 50, moved)[0].startsAt, "2026-12-16T16:00:00.000Z");
+});
+
+test("the composer offers only From addresses on the open mailbox's domain", async () => {
+	const { senderOptionsForDomain } = await import(pathToFileURL(join(outDir, "compose.mjs")).href);
+	const options = ["hola@adesign.do", "soporte@adesign.do", "aespinal@anthonyad.com", "web@anthonyad.com", "hola@raiz.do"].map((address) => ({ address }));
+	assert.deepEqual(senderOptionsForDomain(options, "anthonyad.com").map((option) => option.address), ["aespinal@anthonyad.com", "web@anthonyad.com"]);
+	assert.deepEqual(senderOptionsForDomain(options, "ADesign.do").map((option) => option.address), ["hola@adesign.do", "soporte@adesign.do"]);
+	assert.equal(senderOptionsForDomain(options, "otro.do").length, 5);
+	assert.equal(senderOptionsForDomain(options, null).length, 5);
 });
