@@ -1,4 +1,4 @@
-name: App Android (ADesign Mail)
+name: App Android (MailDesign)
 
 # Builds the Android app in mobile/ and keeps the APK (to install on a phone)
 # and the AAB (for Google Play) as downloadable artifacts of the run.
@@ -8,6 +8,11 @@ name: App Android (ADesign Mail)
 #   ANDROID_KEYSTORE_BASE64    upload keystore, base64 (signs the release build)
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Without a keystore only the debug APK is built.
+#
+# A signed build of cloudflare-adesign also replaces the GitHub release
+# `android-app`, so the newest APK is always at one address that a phone opens
+# without signing in: /releases/download/android-app/MailDesign.apk
+# (https://mail.adesign.do/descargar redirects there).
 
 on:
   workflow_dispatch:
@@ -18,7 +23,7 @@ on:
       - ".github/workflows/mobile-android.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -87,3 +92,21 @@ jobs:
           name: maildesign-android-${{ github.run_number }}
           path: mobile/dist/
           retention-days: 30
+      - name: Publish the newest APK
+        if: github.ref == 'refs/heads/cloudflare-adesign'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          apk="dist/MailDesign-${APP_VERSION_NAME}-${APP_VERSION_CODE}.apk"
+          if [ ! -f "$apk" ]; then
+            echo "No signed APK: nothing to publish"
+            exit 0
+          fi
+          cp "$apk" dist/MailDesign.apk
+          gh release delete android-app --cleanup-tag --yes || true
+          gh release create android-app dist/MailDesign.apk \
+            --target "$GITHUB_SHA" \
+            --title "MailDesign ${APP_VERSION_NAME} (${APP_VERSION_CODE})" \
+            --notes "Última versión de la app Android de MailDesign. Descárgala en el teléfono y ábrela para instalarla encima de la anterior." \
+            --latest
