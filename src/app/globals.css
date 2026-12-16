@@ -11,34 +11,48 @@
 
 :root {
 	--color-neutral-500: #6b6b6b;
-	--background: #f6f8fc;
-	--foreground: #202124;
+	--background: #f6f5f7;
+	--foreground: #17171a;
 	--card: #ffffff;
-	--muted: #eef3fb;
-	--border: #dadce0;
-	--primary: #0b57d0;
+	--muted: #f4eef3;
+	--border: #e2dfe3;
+	--primary: #c4069f;
 	--primary-foreground: #ffffff;
+	/* ADesign brand: the app's accent is Tailwind blue throughout, so the blue scale becomes the
+	   ADesign magenta (logo #e60ac8, buttons #c4069f, hover #a8058a). White on 600 and text-600 on
+	   white both pass WCAG AA. */
+	--color-blue-50: #fdf2fb;
+	--color-blue-100: #fbe4f6;
+	--color-blue-200: #f7c8ee;
+	--color-blue-300: #f09fe2;
+	--color-blue-400: #e866d3;
+	--color-blue-500: #e60ac8;
+	--color-blue-600: #c4069f;
+	--color-blue-700: #a8058a;
+	--color-blue-800: #860670;
+	--color-blue-900: #6e0a5d;
+	--color-blue-950: #45023a;
 }
 
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--no-font-mono: var(--font-geist-mono);
+	--font-sans: var(--font-app-sans);
+	--no-font-mono: var(--font-app-mono);
 }
 
 body {
 	background: var(--background);
 	color: var(--foreground);
-	font-family: var(--font-geist-sans), system-ui, sans-serif;
+	font-family: var(--font-app-sans), system-ui, sans-serif;
 }
 
 pre {
-	font-family: var(--font-geist-sans), system-ui, sans-serif;
+	font-family: var(--font-app-sans), system-ui, sans-serif;
 }
 
 .text {
-	font-family: var(--font-geist-sans), system-ui, sans-serif;
+	font-family: var(--font-app-sans), system-ui, sans-serif;
 }
 
 @keyframes dialog-overlay-show {
@@ -232,7 +246,7 @@ button {
 /* ── Dark theme ──────────────────────────────────────────────────────────────
    Screens use the Tailwind palette directly (bg-white, text-neutral-900, bg-blue-50…). Rather than
    editing every component, the dark theme remaps the palette variables under .dark: neutrals follow
-   Gmail's dark palette (#202124, #303134, #3c4043, #9aa0a6, #e8eaed…) and accents are inverted
+   ADesign's near-black palette (#111113, #202024, #303036, #9aa0a6, #e8eaed…) and accents are inverted
    (50↔950, 100↔900…). The exceptions come right after. The .dark class is set on <html>
    (theme-utils.ts). */
 /* Modal backdrops and other scrims must use `black` (optionally with a `dark:` alpha), never the
@@ -240,19 +254,19 @@ button {
    instead of dimming it. */
 .dark {
 	color-scheme: dark;
-	--background: #202124;
+	--background: #111113;
 	--foreground: #e8eaed;
-	--card: #292a2d;
-	--muted: #303134;
-	--border: #3c4043;
-	--primary: #8ab4f8;
-	--primary-foreground: #202124;
-	--color-white: #292a2d;
+	--card: #1a1a1e;
+	--muted: #202024;
+	--border: #303036;
+	--primary: #f040d6;
+	--primary-foreground: #111113;
+	--color-white: #1a1a1e;
 	--color-black: #000;
-	--color-neutral-50: #303134;
-	--color-neutral-100: #35363a;
-	--color-neutral-200: #3c4043;
-	--color-neutral-300: #5f6368;
+	--color-neutral-50: #202024;
+	--color-neutral-100: #26262b;
+	--color-neutral-200: #303036;
+	--color-neutral-300: #55555e;
 	--color-neutral-400: #9aa0a6;
 	--color-neutral-500: #a8aeb4;
 	--color-neutral-600: #bdc1c6;
@@ -260,10 +274,10 @@ button {
 	--color-neutral-800: #e8eaed;
 	--color-neutral-900: #f1f3f4;
 	--color-neutral-950: #ffffff;
-	--color-gray-50: #303134;
-	--color-gray-100: #35363a;
-	--color-gray-200: #3c4043;
-	--color-gray-300: #5f6368;
+	--color-gray-50: #202024;
+	--color-gray-100: #26262b;
+	--color-gray-200: #303036;
+	--color-gray-300: #55555e;
 	--color-gray-400: #80868b;
 	--color-gray-500: #9aa0a6;
 	--color-gray-600: #bdc1c6;
@@ -271,10 +285,10 @@ button {
 	--color-gray-800: #e8eaed;
 	--color-gray-900: #f1f3f4;
 	--color-gray-950: #ffffff;
-	--color-stone-50: #303134;
-	--color-stone-100: #35363a;
-	--color-stone-200: #3c4043;
-	--color-stone-300: #5f6368;
+	--color-stone-50: #202024;
+	--color-stone-100: #26262b;
+	--color-stone-200: #303036;
+	--color-stone-300: #55555e;
 	--color-stone-400: #80868b;
 	--color-stone-500: #9aa0a6;
 	--color-stone-600: #bdc1c6;
@@ -282,10 +296,10 @@ button {
 	--color-stone-800: #e8eaed;
 	--color-stone-900: #f1f3f4;
 	--color-stone-950: #ffffff;
-	--color-zinc-50: #303134;
-	--color-zinc-100: #35363a;
-	--color-zinc-200: #3c4043;
-	--color-zinc-300: #5f6368;
+	--color-zinc-50: #202024;
+	--color-zinc-100: #26262b;
+	--color-zinc-200: #303036;
+	--color-zinc-300: #55555e;
 	--color-zinc-400: #80868b;
 	--color-zinc-500: #9aa0a6;
 	--color-zinc-600: #bdc1c6;
@@ -293,10 +307,10 @@ button {
 	--color-zinc-800: #e8eaed;
 	--color-zinc-900: #f1f3f4;
 	--color-zinc-950: #ffffff;
-	--color-slate-50: #303134;
-	--color-slate-100: #35363a;
-	--color-slate-200: #3c4043;
-	--color-slate-300: #5f6368;
+	--color-slate-50: #202024;
+	--color-slate-100: #26262b;
+	--color-slate-200: #303036;
+	--color-slate-300: #55555e;
 	--color-slate-400: #80868b;
 	--color-slate-500: #9aa0a6;
 	--color-slate-600: #bdc1c6;
@@ -304,17 +318,18 @@ button {
 	--color-slate-800: #e8eaed;
 	--color-slate-900: #f1f3f4;
 	--color-slate-950: #ffffff;
-	--color-blue-50: #2c3d57;
-	--color-blue-100: #33486a;
-	--color-blue-200: oklch(42.4% 0.199 265.638);
-	--color-blue-300: oklch(48.8% 0.243 264.376);
-	--color-blue-400: oklch(54.6% 0.245 262.881);
-	--color-blue-500: oklch(62.3% 0.214 259.815);
-	--color-blue-600: oklch(70.7% 0.165 254.624);
-	--color-blue-700: oklch(80.9% 0.105 251.813);
-	--color-blue-800: oklch(88.2% 0.059 254.128);
-	--color-blue-900: oklch(93.2% 0.032 255.585);
-	--color-blue-950: oklch(97% 0.014 254.604);
+	/* ADesign magenta, inverted (the accent text is the site's #f040d6). */
+	--color-blue-50: #2c1a29;
+	--color-blue-100: #3d1636;
+	--color-blue-200: #5c0d4e;
+	--color-blue-300: #860670;
+	--color-blue-400: #a8058a;
+	--color-blue-500: #e60ac8;
+	--color-blue-600: #f040d6;
+	--color-blue-700: #f58ae6;
+	--color-blue-800: #f9b8ef;
+	--color-blue-900: #fcdcf6;
+	--color-blue-950: #fef0fb;
 	--color-red-50: oklch(25.8% 0.092 26.042);
 	--color-red-100: oklch(39.6% 0.141 25.723);
 	--color-red-200: oklch(44.4% 0.177 26.899);
@@ -498,8 +513,8 @@ button {
 /* Dark chips with white text (tooltip, compose header): the chip turns light, the text turns dark */
 .dark .bg-neutral-900.text-white, .dark .bg-neutral-800.text-white, .dark .bg-neutral-950.text-white { color: var(--color-neutral-50); }
 /* Buttons and highlights with white text keep their original saturated background, not the inverted one */
-.dark .bg-blue-600 { background-color: oklch(54.6% 0.245 262.881); }
-.dark .bg-blue-700, .dark .hover\:bg-blue-700:hover { background-color: oklch(48.8% 0.243 264.376); }
+.dark .bg-blue-600 { background-color: #c4069f; }
+.dark .bg-blue-700, .dark .hover\:bg-blue-700:hover { background-color: #a8058a; }
 .dark .bg-red-600 { background-color: oklch(57.7% 0.245 27.325); }
 .dark .bg-red-700, .dark .hover\:bg-red-700:hover { background-color: oklch(50.5% 0.213 27.518); }
 .dark .bg-green-600 { background-color: oklch(62.7% 0.194 149.214); }
@@ -508,13 +523,17 @@ button {
 .dark .bg-teal-600 { background-color: oklch(60% 0.118 184.704); }
 .dark .bg-pink-600 { background-color: oklch(59.2% 0.249 0.584); }
 .dark .bg-orange-600 { background-color: oklch(64.6% 0.222 41.116); }
+/* Light fixed-hex panels lose their Gmail blue cast */
+.bg-\[\#f6f8fc\], .bg-\[\#f7f9fc\] { background-color: #f6f5f7; }
+.bg-\[\#f2f6fc\], .bg-\[\#f1f4fa\], .bg-\[\#f0f3f9\], .hover\:bg-\[\#f2f6fc\]:hover { background-color: #f1eef2; }
+.bg-\[\#eef3fb\], .bg-\[\#eaf1fb\], .bg-\[\#e6ecf6\], .hover\:bg-\[\#e6ecf6\]:hover { background-color: #fbeef8; }
 /* Fixed-hex backgrounds (page, panels) and their hover: variants (inbox rows, mailbox selector) */
-.dark .bg-\[\#f6f8fc\], .dark .bg-\[\#f7f9fc\] { background-color: #202124; }
-.dark .bg-\[\#f2f6fc\], .dark .bg-\[\#f1f4fa\], .dark .bg-\[\#f0f3f9\] { background-color: #303134; }
-.dark .bg-\[\#eef3fb\], .dark .bg-\[\#eaf1fb\], .dark .bg-\[\#e6ecf6\] { background-color: #383a3e; }
+.dark .bg-\[\#f6f8fc\], .dark .bg-\[\#f7f9fc\] { background-color: #111113; }
+.dark .bg-\[\#f2f6fc\], .dark .bg-\[\#f1f4fa\], .dark .bg-\[\#f0f3f9\] { background-color: #202024; }
+.dark .bg-\[\#eef3fb\], .dark .bg-\[\#eaf1fb\], .dark .bg-\[\#e6ecf6\] { background-color: #2c1a29; }
 .dark .hover\:bg-\[\#f2f6fc\]:hover,
-.dark .bg-\[\#f2f6fc\] { background-color: #35363a; }
-.dark .hover\:bg-\[\#e6ecf6\]:hover { background-color: #3c4043; }
+.dark .bg-\[\#f2f6fc\] { background-color: #26262b; }
+.dark .hover\:bg-\[\#e6ecf6\]:hover { background-color: #303036; }
 /* Soft shadows turn dark */
 .dark .shadow-neutral-200, .dark .shadow-neutral-300 { --tw-shadow-color: rgb(0 0 0 / 0.6); }
 /* HTML emails assume a white background: keep them on light "paper" inside the dark theme */

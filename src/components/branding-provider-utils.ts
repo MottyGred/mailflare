@@ -11,3 +11,11 @@ export async function fetchBranding(): Promise<Branding> {
 	if (!response.ok) return DEFAULT_BRANDING;
 	return (await response.json()) as Branding;
 }
+
+export async function hasUserLogo(): Promise<boolean> {
+	try {
+		return (await fetch("/api/branding/logo", { method: "HEAD", cache: "no-store" })).ok;
+	} catch {
+		return false;
+	}
+}

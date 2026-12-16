@@ -3,7 +3,7 @@ import { assertPrimaryAdmin } from "@/lib/auth/admin";
 import { requireUser } from "@/lib/auth/cookies";
 import { getBranding, updateBranding } from "@/lib/branding/service";
 import { getEnv } from "@/lib/cloudflare";
-import { BRANDING_ICON_TYPES, isBrandingIcon, MAX_BRANDING_ICON_SIZE } from "./utils";
+import { BRANDING_ICON_TYPES, BRANDING_LOGO_TYPES, isBrandingIcon, MAX_BRANDING_ICON_SIZE } from "./utils";
 
 export async function GET() {
 	return NextResponse.json(await getBranding(getEnv()), {
@@ -26,6 +26,15 @@ export async function PUT(request: Request) {
 		return NextResponse.json({ error: "App name must be between 1 and 60 characters" }, { status: 400 });
 	}
 	const icon = isBrandingIcon(iconValue) && iconValue.size > 0 ? iconValue : null;
+	const logoValue = form.get("logo");
+	const logo = isBrandingIcon(logoValue) && logoValue.size > 0 ? logoValue : null;
+	const removeLogo = form.get("removeLogo") === "1";
+	if (logo && !BRANDING_LOGO_TYPES.includes(logo.type)) {
+		return NextResponse.json({ error: "Use an SVG, PNG, JPEG, or WebP logo" }, { status: 400 });
+	}
+	if (logo && logo.size > MAX_BRANDING_ICON_SIZE) {
+		return NextResponse.json({ error: "Logo must be 2 MB or smaller" }, { status: 413 });
+	}
 	if (icon && !BRANDING_ICON_TYPES.includes(icon.type)) {
 		return NextResponse.json({ error: "Use a PNG, JPEG, WebP, or GIF image" }, { status: 400 });
 	}
@@ -34,7 +43,7 @@ export async function PUT(request: Request) {
 	}
 
 	try {
-		return NextResponse.json(await updateBranding(env, { appName, icon }));
+		return NextResponse.json(await updateBranding(env, { appName, icon, logo, removeLogo }));
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Unable to update branding";
 		const status = /license is required/i.test(message) ? 403 : 500;
