@@ -58,9 +58,16 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 		const deltaX = event.clientX - origin.x;
 		const deltaY = event.clientY - origin.y;
 		if (!origin.swiping) {
-			if (Math.abs(deltaY) > 10) { start.current = null; return; }
-			if ((deltaX < -12 && onSwipeLeft) || (deltaX > 12 && onSwipeRight)) origin.swiping = true;
-			else return;
+			// Mostly vertical: the list scrolls. Mostly sideways: the row follows the finger.
+			if (Math.abs(deltaY) > 10 && Math.abs(deltaY) >= Math.abs(deltaX)) { start.current = null; return; }
+			if ((deltaX < -12 && onSwipeLeft) || (deltaX > 12 && onSwipeRight)) {
+				origin.swiping = true;
+				try {
+					event.currentTarget.setPointerCapture(event.pointerId);
+				} catch {
+					// Capture is a nicety; the swipe still works without it.
+				}
+			} else return;
 		}
 		moved.current = true;
 		setDx(Math.max(onSwipeLeft ? -320 : 0, Math.min(onSwipeRight ? 200 : 0, deltaX)));
@@ -93,7 +100,7 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				</div>
 			)}
 			<div
-				className={cn("relative flex items-start gap-3 bg-surface px-4 py-3", dx === 0 && "transition-transform duration-200")}
+				className={cn("relative flex touch-pan-y items-start gap-3 bg-surface px-4 py-3 select-none", dx === 0 && "transition-transform duration-200")}
 				style={dx ? { transform: `translateX(${leaving ? -400 : dx}px)` } : undefined}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
