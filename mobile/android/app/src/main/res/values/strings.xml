@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">ADesign Mail</string>
-    <string name="title_activity_main">ADesign Mail</string>
+    <string name="app_name">MailDesign</string>
+    <string name="title_activity_main">MailDesign</string>
     <string name="package_name">com.adesign.mail</string>
     <string name="custom_url_scheme">com.adesign.mail</string>
     <string name="download_started">Descargando %1$s</string>

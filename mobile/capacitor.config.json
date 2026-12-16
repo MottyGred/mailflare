@@ -1,6 +1,6 @@
 {
 	"appId": "com.adesign.mail",
-	"appName": "ADesign Mail",
+	"appName": "MailDesign",
 	"webDir": "www",
 	"server": {
 		"url": "https://mail.adesign.do",
