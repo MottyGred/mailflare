@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: "ADesign Mail",
-		short_name: "ADesign Mail",
+		name: "MailDesign",
+		short_name: "MailDesign",
 		description: "Email, anywhere.",
 		id: "/",
 		scope: "/",

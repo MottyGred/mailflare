@@ -11,11 +11,11 @@ export function PoweredBy() {
 			href="https://anthonyad.com/?utm_source=adesign-mail"
 			target="_blank"
 			rel="noopener"
-			aria-label="ADesign Mail"
+			aria-label="MailDesign"
 			className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted hover:text-fg"
 		>
 			<img src="/icon-48.png" alt="" className="h-4 w-4 rounded" />
-			ADesign Mail
+			MailDesign
 		</a>
 	);
 }
