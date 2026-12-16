@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { AlertCircle, BellRing, ChevronUp, FileText, Link2, Loader2, Maximize2, Minimize2, Minus, Paperclip, Pencil, Trash2, X } from "@/components/icons";
+import { AlertCircle, BellRing, ChevronUp, FileText, Link2, Loader2, Maximize2, Minimize2, Minus, Palette, Paperclip, Pencil, Trash2, X } from "@/components/icons";
+import { confirmDialog, IconButton } from "@/design-system";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import { sniffMimeType } from "./file-type-utils";
 import { planAttachmentDelivery } from "@/lib/email/attachment-limits";
 import { prepareUpload } from "@/lib/uploads/client";
 import { RecipientInput } from "./recipient-input";
+import { ProTemplatesDialog } from "./pro-templates-dialog";
 import { RichTextEditor } from "./rich-text-editor";
 import { ScheduleSendMenu } from "./schedule-send-menu";
 import { isPastSchedule } from "./schedule-send-utils";
@@ -92,6 +94,7 @@ export function ComposeForm({
 	const [editingSubject, setEditingSubject] = useState(false);
 	// The body is HTML; quoted/forwarded content is kept aside and folded.
 	const [html, setHtml] = useState("");
+	const [proTemplatesOpen, setProTemplatesOpen] = useState(false);
 	const [quotedHtml, setQuotedHtml] = useState<string | null>(null);
 	const [attachments, setAttachments] = useState<ComposeAttachment[]>([]);
 	// Attachments the draft already holds server-side (a forwarded message's files).
@@ -1116,6 +1119,16 @@ export function ComposeForm({
 									<Paperclip className="h-4 w-4" />
 								</button>
 							</Tooltip>
+							<Tooltip label={t("proTemplates.open")}>
+								<IconButton
+									aria-label={t("proTemplates.open")}
+									onClick={() => setProTemplatesOpen(true)}
+									disabled={loading || loadingDraft}
+									className="rounded-md p-1.5 text-fg-muted hover:text-fg disabled:pointer-events-none disabled:opacity-50 max-md:px-2"
+								>
+									<Palette className="h-4 w-4" />
+								</IconButton>
+							</Tooltip>
 							<ComposePluginToolbar options={pluginOptions} onChange={setPluginOptions} disabled={loading || loadingDraft} />
 							<Tooltip label={followUpDays ? t("followUp.remindOn", { when: t(followUpOptionKey(followUpDays)) }) : t("followUp.remindMe")}>
 								<FollowUpMenu
@@ -1153,6 +1166,18 @@ export function ComposeForm({
 				/>
 				</div>
 			</form>
+			<ProTemplatesDialog
+				open={proTemplatesOpen}
+				onOpenChange={setProTemplatesOpen}
+				mailbox={selectedMailbox}
+				onUse={async (templateHtml) => {
+					// The layout carries its own footer, so it takes the place of the body and signature.
+					const bodyText = htmlToPlainText(html).trim();
+					const signatureText = htmlToPlainText(applyMailboxSignatureHtml("", "", selectedMailbox?.signature)).trim();
+					if (bodyText && bodyText !== signatureText && !(await confirmDialog(t("proTemplates.replaceConfirm")))) return;
+					setHtml(templateHtml);
+				}}
+			/>
 		</>
 	);
 }
