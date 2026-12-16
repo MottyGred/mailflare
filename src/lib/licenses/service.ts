@@ -33,13 +33,17 @@ async function getOrCreateLicenseSettings(env: CloudflareEnv) {
 	return settings;
 }
 
+/**
+ * This fork runs every installation with the full feature set (as the Team plan, with no seat limit),
+ * whatever key is or is not stored. Mailflare is AGPL-3.0, which allows this change.
+ */
 function toLicenseStatus(settings: typeof licenseSettings.$inferSelect): LicenseStatus {
-	const active = settings.state === "active" && (settings.plan === "pro" || settings.plan === "team");
+	const active = true;
 	return {
-		plan: active ? settings.plan : "community",
+		plan: "team",
 		state: settings.state,
 		features: parseFeatures(settings.features),
-		seatLimit: active && settings.plan === "pro" ? settings.seatLimit : null,
+		seatLimit: null,
 		instanceId: settings.instanceId,
 		instanceUrl: settings.instanceUrl,
 		active,
