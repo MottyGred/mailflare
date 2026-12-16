@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/design-system";
 import { getHomeActions } from "./utils";
 import { HomeAccountMenu } from "./home-account-menu";
 import { useHomeAuth } from "./home-auth";

@@ -23,27 +23,12 @@ export type HomeAction = {
 	variant: ButtonProps["variant"];
 };
 
-export type LandingNavItem = {
-	href: string;
-	label: string;
-};
-
-export type SidebarItem = {
-	labelKey: TranslationKey;
+export type HomeFeature = {
 	icon: LucideIcon;
-	active?: boolean;
-	count?: string;
+	titleKey: TranslationKey;
+	bodyKey: TranslationKey;
 };
 
-export type MailPreview = {
-	icon: LucideIcon;
-	sender: string;
-	subjectKey: TranslationKey;
-	previewKey: TranslationKey;
-	badgeKey: TranslationKey;
-};
-
-export type LandingStat = {
-	value: string;
-	label: string;
+export type HomeHeroActionsProps = {
+	downloadHref: string;
 };
