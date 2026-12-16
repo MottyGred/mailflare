@@ -27,6 +27,7 @@ import { FollowUpMenu } from "@/components/follow-ups/follow-up-menu";
 import { followUpOptionKey } from "@/components/follow-ups/follow-up-client-utils";
 import { formatScheduledSendTime } from "@/components/messages/scheduled-send-utils";
 import { buildSendFormData, fetchDraft, formatAttachmentSize } from "./utils";
+import { senderOptionsForDomain } from "./sender-domain-utils";
 import { uploadDraftAttachmentFiles } from "./attachment-upload";
 import { sniffMimeType } from "./file-type-utils";
 import { planAttachmentDelivery } from "@/lib/email/attachment-limits";
@@ -179,7 +180,7 @@ export function ComposeForm({
 			? selectedMailbox.senderAddresses
 			: [`${selectedMailbox.localPart}@${selectedMailbox.hostname}`];
 	}, [selectedMailbox]);
-	const senderOptions = useMemo(
+	const allSenderOptions = useMemo(
 		() => mailboxes.flatMap((mailbox) => {
 			const addresses = mailbox.senderAddresses?.length
 				? mailbox.senderAddresses
@@ -188,6 +189,8 @@ export function ComposeForm({
 		}),
 		[mailboxes],
 	);
+	// Only the open mailbox's domain is offered as From.
+	const senderOptions = useMemo(() => senderOptionsForDomain(allSenderOptions, selectedMailbox?.hostname), [allSenderOptions, selectedMailbox?.hostname]);
 	// Keep the sender on an address the mailbox can send as. A loaded draft's
 	// sender wins whenever it or the mailbox's addresses change.
 	const [prevSenderSync, setPrevSenderSync] = useState({ loadedDraftFrom, senderAddresses });
