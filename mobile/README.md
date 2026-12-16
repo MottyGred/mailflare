@@ -1,11 +1,11 @@
-# ADesign Mail para Android e iOS
+# MailDesign para Android e iOS
 
 La app abre `https://mail.adesign.do` dentro de una ventana nativa
 ([Capacitor](https://capacitorjs.com)), así que tiene todas las funciones de la
 web desde el primer día y se actualiza sola cada vez que se despliega la web.
 Lo que pone la parte nativa:
 
-- Icono, nombre y pantalla de inicio de ADesign Mail (`npm run icons` los vuelve a dibujar desde `public/brand/app-icon.svg`).
+- Icono, nombre y pantalla de inicio de MailDesign (`npm run icons` los vuelve a dibujar desde `icon-source.svg`; fuera de este contenedor, `CHROMIUM_PATH` elige el Chromium).
 - Notificaciones de correo nuevo: Android por Firebase Cloud Messaging, iOS por APNs.
 - Descargas de adjuntos y exportaciones a la carpeta Descargas del teléfono.
 - Enlaces a `mail.adesign.do` que se abren en la app (App Links) y enlaces externos que se abren en el navegador.

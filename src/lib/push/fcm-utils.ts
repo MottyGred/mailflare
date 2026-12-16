@@ -29,7 +29,7 @@ export function isFcmToken(token: string): boolean {
  */
 export function buildFcmMessage(token: string, device: { previews: boolean }, message: NewMessageNotification) {
 	const sender = formatSenderLabel(message.from, message.fromName).slice(0, 120);
-	const title = device.previews ? sender || "Correo nuevo" : "ADesign Mail";
+	const title = device.previews ? sender || "Correo nuevo" : "MailDesign";
 	const body = device.previews ? (message.subject?.trim() || "(Sin asunto)").slice(0, 180) : "Correo nuevo";
 	return {
 		message: {

@@ -54,7 +54,7 @@ export async function PUT(request: Request) {
 		.from(pushDevices)
 		.where(and(eq(pushDevices.platform, kind), eq(pushDevices.token, token), eq(pushDevices.userId, user.id)))
 		.limit(1);
-	const apiKeyId = existing[0]?.apiKeyId ?? (await createDeviceKey(env, user.id, `ADesign Mail · ${deviceName}`)).id;
+	const apiKeyId = existing[0]?.apiKeyId ?? (await createDeviceKey(env, user.id, `MailDesign · ${deviceName}`)).id;
 	await registerPushDevice(env, user.id, apiKeyId, { platform: kind, token, environment, topic: APP_ID, publicKey: null, previews, clientRef: null });
 	return NextResponse.json({ ok: true, deliverable: canDeliverTo(env, token, kind) });
 }
