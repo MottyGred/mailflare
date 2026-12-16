@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { useLanguage } from "@/components/language-provider";
 import type { TranslationKey } from "@/lib/i18n/types";
 import {
+	DEFAULT_THEME_PREFERENCE,
 	readThemePreference,
 	saveThemePreference,
 	THEME_CHANGED_EVENT,
@@ -22,7 +23,7 @@ function subscribeThemePreference(onChange: () => void) {
 	return () => window.removeEventListener(THEME_CHANGED_EVENT, onChange);
 }
 
-const serverThemePreference = (): ThemePreference => "system";
+const serverThemePreference = (): ThemePreference => DEFAULT_THEME_PREFERENCE;
 
 export function AppearanceSettings() {
 	const { t } = useLanguage();
