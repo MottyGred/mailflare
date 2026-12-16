@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, type ReactNode } from "react";
+import { AUTH_SESSION_CHANGED_EVENT } from "@/lib/auth/client";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { AppToaster } from "@/components/app-toaster";
 import { ComposeProvider } from "@/components/compose/compose-context";
@@ -57,6 +60,25 @@ function BottomNav() {
 	);
 }
 
+let shownUserId: string | null = null;
+
+/** Lists belong to one account: a sign-in, switch or sign-out drops them, even one made on the login page. */
+function ForgetOnAccountChange() {
+	const client = useQueryClient();
+	const user = useCurrentUser();
+	useEffect(() => {
+		const clear = () => client.clear();
+		window.addEventListener(AUTH_SESSION_CHANGED_EVENT, clear);
+		return () => window.removeEventListener(AUTH_SESSION_CHANGED_EVENT, clear);
+	}, [client]);
+	useEffect(() => {
+		if (!user?.id) return;
+		if (shownUserId && shownUserId !== user.id) client.clear();
+		shownUserId = user.id;
+	}, [client, user?.id]);
+	return null;
+}
+
 /** The phone view's frame: signed-in only, the screen above and Mail / Search / Calendar below. */
 export function MobileShell({ children, className }: { children: ReactNode; className?: string }) {
 	return (
@@ -68,6 +90,7 @@ export function MobileShell({ children, className }: { children: ReactNode; clas
 							<main id="main-content" className="flex min-h-0 flex-1 flex-col">{children}</main>
 							<BottomNav />
 						</div>
+						<ForgetOnAccountChange />
 						<FloatingComposer />
 						<AppToaster />
 					</ComposeProvider>

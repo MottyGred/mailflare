@@ -3468,5 +3468,15 @@
 	"mobile.calendar.unavailable": "Calendar is not available for this account",
 	"mobile.loadError": "Couldn't load",
 	"mobile.retry": "Retry",
-	"mobile.thread.me": "me"
+	"mobile.thread.me": "me",
+	"mobile.accounts.title": "Accounts",
+	"mobile.accounts.current": "Signed in",
+	"mobile.accounts.mailboxes": "Mailboxes in this account",
+	"mobile.accounts.others": "Switch to",
+	"mobile.accounts.switch": "Switch",
+	"mobile.accounts.switching": "Switching…",
+	"mobile.accounts.add": "Add another account",
+	"mobile.accounts.addHint": "Sign in with another email. This account stays signed in.",
+	"mobile.accounts.limit": "You can keep up to 5 accounts signed in.",
+	"mobile.accounts.switchFailed": "That account needs you to sign in again."
 }
