@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { clearMailboxClientState } from "@/components/mailbox-provider-utils";
 import { BrandingProvider } from "@/components/branding-provider";
 import type { Branding } from "@/lib/branding/types";
+import { NativeAppBridge } from "@/components/native-app-bridge";
 import { NewMessagePopup } from "@/components/new-message-popup";
 import { PwaServiceWorker } from "@/components/pwa-service-worker";
 import { ThemeSync } from "@/components/theme-sync";
@@ -54,6 +55,7 @@ export function Providers({ children, initialBranding }: { children: React.React
 		<QueryClientProvider client={client}>
 			<BrandingProvider initialBranding={initialBranding}>
 				<PwaServiceWorker />
+				<NativeAppBridge />
 				{children}
 				<ThemeSync />
 				<ConfirmDialogHost />

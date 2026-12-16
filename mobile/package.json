@@ -1,0 +1,29 @@
+{
+	"name": "adesign-mail-mobile",
+	"version": "1.0.0",
+	"private": true,
+	"description": "ADesign Mail para Android e iOS: la app de mail.adesign.do en un contenedor nativo (Capacitor).",
+	"license": "AGPL-3.0-only",
+	"scripts": {
+		"icons": "node scripts/make-icons.mjs",
+		"sync": "cap sync",
+		"android:apk": "cap sync android && cd android && ./gradlew assembleDebug",
+		"android:release": "cap sync android && cd android && ./gradlew bundleRelease assembleRelease",
+		"open:android": "cap open android",
+		"open:ios": "cap open ios"
+	},
+	"dependencies": {
+		"@capacitor/android": "^9.2.0",
+		"@capacitor/app": "^9.0.2",
+		"@capacitor/browser": "^9.0.2",
+		"@capacitor/core": "^9.2.0",
+		"@capacitor/device": "^9.0.2",
+		"@capacitor/ios": "^9.2.0",
+		"@capacitor/push-notifications": "^9.0.2",
+		"@capacitor/splash-screen": "^9.0.2",
+		"@capacitor/status-bar": "^9.0.2"
+	},
+	"devDependencies": {
+		"@capacitor/cli": "^9.2.0"
+	}
+}

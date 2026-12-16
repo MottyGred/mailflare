@@ -51,6 +51,12 @@ interface CloudflareEnv {
 	APNS_PRIVATE_KEY?: string;
 	/** Origin of a Mailflare push relay (mailflare-relay); lets this server push without APNS_* keys. */
 	APNS_RELAY_URL?: string;
+	/** Firebase service account JSON (the whole file) for Android push through FCM (src/lib/push/fcm.ts). */
+	FCM_SERVICE_ACCOUNT?: string;
+	/** SHA-256 signing certificate fingerprints of the Android app, comma separated; served in /.well-known/assetlinks.json. */
+	ANDROID_APP_CERT_SHA256?: string;
+	/** Android package of the app, when not com.adesign.mail. */
+	ANDROID_APP_PACKAGE?: string;
 	/** Spamhaus Data Query Service key; enables ZEN (sending IP) and DBL (domain) checks in spam analysis. */
 	SPAMHAUS_DQS_KEY?: string;
 	/** abuse.ch Auth-Key; enables URLhaus malware-host checks for links in incoming mail. */

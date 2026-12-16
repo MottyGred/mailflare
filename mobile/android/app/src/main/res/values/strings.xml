@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ADesign Mail</string>
+    <string name="title_activity_main">ADesign Mail</string>
+    <string name="package_name">com.adesign.mail</string>
+    <string name="custom_url_scheme">com.adesign.mail</string>
+    <string name="download_started">Descargando %1$s</string>
+    <string name="download_saved">%1$s guardado en Descargas</string>
+    <string name="download_failed">No se pudo guardar el archivo</string>
+    <string name="notification_channel_mail">Correo nuevo</string>
+</resources>

@@ -1,0 +1,44 @@
+{
+	"appId": "com.adesign.mail",
+	"appName": "ADesign Mail",
+	"webDir": "www",
+	"server": {
+		"url": "https://mail.adesign.do",
+		"hostname": "mail.adesign.do",
+		"androidScheme": "https",
+		"allowNavigation": [
+			"mail.adesign.do"
+		],
+		"errorPath": "offline.html"
+	},
+	"android": {
+		"allowMixedContent": false,
+		"captureInput": true,
+		"webContentsDebuggingEnabled": false
+	},
+	"ios": {
+		"contentInset": "never",
+		"scheme": "ADesign Mail"
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 1200,
+			"launchAutoHide": true,
+			"backgroundColor": "#ffffff",
+			"showSpinner": false,
+			"androidScaleType": "CENTER_INSIDE"
+		},
+		"StatusBar": {
+			"style": "LIGHT",
+			"backgroundColor": "#ffffff",
+			"overlaysWebView": false
+		},
+		"PushNotifications": {
+			"presentationOptions": [
+				"badge",
+				"sound",
+				"alert"
+			]
+		}
+	}
+}

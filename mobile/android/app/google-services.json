@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "72480987997",
+    "project_id": "adesign-mail",
+    "storage_bucket": "adesign-mail.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:72480987997:android:6f1c42eaa545866b67e6b4",
+        "android_client_info": {
+          "package_name": "com.adesign.mail"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFGNMeCkqB7jF6ePGgc1aScJy11mMGQ7c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
