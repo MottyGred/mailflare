@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
-import { Archive, Inbox, Mail, MailOpen, Star } from "@/components/icons";
+import { Archive, FolderInput, Inbox, Star } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { IconButton } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName } from "@/lib/email/address";
@@ -27,7 +27,7 @@ function rowTime(createdAt: string, now: Date): string {
 
 /**
  * One conversation in a list. Tapping opens it; the star toggles in place.
- * Swiping right past the line marks it read or unread; swiping left archives
+ * Swiping right past the line asks where to move it; swiping left archives
  * it, or puts it back in the inbox (`swipeLeft` says which).
  */
 export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive" }: {
@@ -95,8 +95,8 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 			)}
 			{onSwipeRight && dx > 0 && (
 				<div className={cn("absolute inset-0 flex items-center justify-start gap-2 px-6 text-sm font-semibold transition-colors", dx >= SWIPE_COMMIT ? "bg-success text-on-fill" : "bg-success-tint text-success")} aria-hidden>
-					{unread ? <MailOpen className={cn("h-5 w-5 transition-transform", dx >= SWIPE_COMMIT && "scale-125")} /> : <Mail className={cn("h-5 w-5 transition-transform", dx >= SWIPE_COMMIT && "scale-125")} />}
-					{t(unread ? "mobile.swipe.read" : "mobile.swipe.unread")}
+					<FolderInput className={cn("h-5 w-5 transition-transform", dx >= SWIPE_COMMIT && "scale-125")} />
+					{t("mobile.swipe.move")}
 				</div>
 			)}
 			<div

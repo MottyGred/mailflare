@@ -3558,5 +3558,6 @@
 	"mobile.swipe.archive": "Archive",
 	"mobile.swipe.inbox": "To Inbox",
 	"mobile.swipe.read": "Mark read",
-	"mobile.swipe.unread": "Mark unread"
+	"mobile.swipe.unread": "Mark unread",
+	"mobile.swipe.move": "Move"
 }

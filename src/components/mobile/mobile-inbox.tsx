@@ -9,6 +9,7 @@ import { getMailboxAddress } from "@/components/mailbox-selector-utils";
 import { Button, EmptyState, IconButton, Spinner } from "@/design-system";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
+import type { Message } from "@/hooks/types";
 import { MobileAccountMenu } from "./mobile-account-menu";
 import { MobileFolderSheet, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "./mobile-folder-sheet";
 import { MobileMessageRow } from "./mobile-message-row";
@@ -53,7 +54,8 @@ export function MobileInbox() {
 	const view = promotionsOn && isInbox ? tab : "inbox";
 	const [unreadOnly, setUnreadOnly] = useState(false);
 	const list = useMobileMessages({ view, box, unreadOnly });
-	const { toggleStar, archiveRow, restoreRow, toggleRead } = useMobileActions();
+	const { toggleStar, archiveRow, restoreRow, moveRow } = useMobileActions();
+	const [moving, setMoving] = useState<Message | null>(null);
 	const swipeLeft = leftSwipeAction(box);
 
 	function setBox(next: MobileBox) {
@@ -191,7 +193,7 @@ export function MobileInbox() {
 										now={now}
 										index={rowIndex++}
 										onToggleStar={toggleStar}
-										onSwipeRight={toggleRead}
+										onSwipeRight={setMoving}
 										swipeLeft={swipeLeft}
 										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
 									/>
@@ -212,6 +214,12 @@ export function MobileInbox() {
 			</Button>
 
 			<MobileFolderSheet open={foldersOpen} onOpenChange={setFoldersOpen} mode="browse" current={box} onPick={setBox} />
+			<MobileFolderSheet
+				open={!!moving}
+				onOpenChange={(open) => { if (!open) setMoving(null); }}
+				mode="move"
+				onPick={(target) => { if (moving) void moveRow(moving, target); }}
+			/>
 		</div>
 	);
 }

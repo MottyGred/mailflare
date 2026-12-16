@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useCompose } from "@/components/compose/compose-context";
 import { useLanguage } from "@/components/language-provider";
 import type { Message, MessageListResponse } from "@/hooks/types";
+import type { MobileBox } from "./mobile-utils";
 import { postJson, useRefreshMail } from "./use-mobile-data";
 
 type ListCache = InfiniteData<MessageListResponse, number>;
@@ -90,6 +91,15 @@ export function useMobileActions() {
 	/** Puts an archived, spam or deleted row back in the inbox; Undo returns it to where it was. */
 	const restoreRow = useCallback((message: Message, from: "archived" | "spam" | "trash") => move(rowIds(message), "inbox", { rowId: message.id, undo: from === "archived" ? "archive" : from }), [move]);
 
+	/** Moves a list row where the move sheet says (a folder, the inbox, archive, spam or trash). */
+	const moveRow = useCallback((message: Message, target: MobileBox) => {
+		const ids = rowIds(message);
+		if (target.kind === "folder") return move(ids, "folder", { rowId: message.id, folder: { id: target.id, name: target.name } });
+		if (target.id === "archived") return move(ids, "archive", { rowId: message.id });
+		if (target.id === "spam" || target.id === "trash") return move(ids, target.id, { rowId: message.id });
+		return move(ids, "inbox", { rowId: message.id, undo: null });
+	}, [move]);
+
 	/** Marks the row read or unread in place. */
 	const toggleRead = useCallback(async (message: Message) => {
 		const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
@@ -100,5 +110,5 @@ export function useMobileActions() {
 		refresh();
 	}, [patchRows, refresh, showNotice, t]);
 
-	return { toggleStar, archiveRow, restoreRow, toggleRead, move };
+	return { toggleStar, archiveRow, restoreRow, toggleRead, moveRow, move };
 }
