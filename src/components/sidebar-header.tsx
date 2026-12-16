@@ -18,7 +18,10 @@ export function SidebarHeader({ href, label }: SidebarHeaderProps) {
 	return (
 		<div className={`flex h-10 items-center ${minimal ? "" : "gap-2 px-1"}`}>
 			{minimal ? <Tooltip label={t("navigation.expandMenu")} placement="right">{toggleButton}</Tooltip> : toggleButton}
-			{!minimal && <Link href={href} className="flex min-w-0 items-center gap-3"><img src={branding.iconUrl} height={32} width={32} alt="" /><span className="truncate text-lg font-semibold text-neutral-800">{label ?? branding.appName}</span></Link>}
+			{!minimal && <Link href={href} className="flex min-w-0 items-center gap-3">{branding.logoUrl && !label
+				// A client's wide logo takes the icon and name's place; the name stays for screen readers.
+				? <img src={branding.logoUrl} alt={branding.appName} className="h-8 w-auto max-w-40 object-contain object-left" />
+				: <><img src={branding.iconUrl} height={32} width={32} alt="" /><span className="truncate text-lg font-semibold text-neutral-800">{label ?? branding.appName}</span></>}</Link>}
 		</div>
 	);
 }
