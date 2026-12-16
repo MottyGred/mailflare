@@ -32,15 +32,15 @@ export function escapeHtml(value: string): string {
  * so Gmail and Outlook keep the layout. Keep in sync with the token named beside it.
  */
 const CARD = {
-	font: "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif", // font-sans (Geist), system fallbacks
+	font: "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif", // font-sans (Inter), system fallbacks
 	surface: "#ffffff", // surface
 	line: "#e5e5e5", // line (neutral-200)
 	title: "#171717", // fg (neutral-900)
 	meta: "#525252", // fg-secondary (neutral-600)
-	accentTint: "#eff6ff", // accent-tint (blue-50)
-	accentSelected: "#dbeafe", // accent-selected (blue-100)
-	accentStrong: "#1d4ed8", // accent-strong (blue-700)
-	primary: "#2563eb", // primary (blue-600), the app's default Button fill
+	accentTint: "#fdf2fb", // accent-tint (ADesign magenta-50)
+	accentSelected: "#fbe4f6", // accent-selected (ADesign magenta-100)
+	accentStrong: "#a8058a", // accent-strong (ADesign magenta-700)
+	primary: "#c4069f", // primary (ADesign magenta-600), the app's default Button fill
 	onFill: "#ffffff", // on-fill
 };
 

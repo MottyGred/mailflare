@@ -33,6 +33,7 @@ export function BrandingProvider({ children, initialBranding }: { children: Reac
 		<BrandingContext.Provider value={{
 			...branding,
 			iconUrl: branding.hasCustomIcon ? `/api/branding/icon?v=${iconVersion}` : "/icon-96.png",
+			logoUrl: branding.hasCustomLogo ? `/api/branding/logo?v=${iconVersion}` : null,
 			refreshBranding,
 		}}>
 			{children}
@@ -44,6 +45,7 @@ export function useBranding() {
 	return useContext(BrandingContext) ?? {
 		...DEFAULT_BRANDING,
 		iconUrl: "/icon-96.png",
+		logoUrl: null,
 		refreshBranding: async () => undefined,
 	};
 }
