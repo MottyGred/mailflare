@@ -22,7 +22,7 @@ await build({
 	logLevel: "silent",
 });
 
-const { dayGroup, dayKey, groupByDay, initialsFor, mobilePathFor, reviveEventRow, reviveOverrides, shiftDayKey, weekKeys } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+const { boxQuery, dayGroup, dayKey, groupByDay, initialsFor, leftSwipeAction, mobilePathFor, parseStoredBox, sameBox, reviveEventRow, reviveOverrides, shiftDayKey, weekKeys } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 const { expandToolEvents } = await import(pathToFileURL(join(outDir, "expand.mjs")).href);
 
 const zone = "America/Santo_Domingo";
@@ -94,4 +94,21 @@ test("the composer offers only From addresses on the open mailbox's domain", asy
 	assert.deepEqual(senderOptionsForDomain(options, "ADesign.do").map((option) => option.address), ["hola@adesign.do", "soporte@adesign.do"]);
 	assert.equal(senderOptionsForDomain(options, "otro.do").length, 5);
 	assert.equal(senderOptionsForDomain(options, null).length, 5);
+});
+
+test("each box lists with the web's filters and swipes the right way", () => {
+	assert.deepEqual(boxQuery({ kind: "system", id: "inbox" }), { status: "received" });
+	assert.deepEqual(boxQuery({ kind: "system", id: "starred" }), { starred: "true" });
+	assert.deepEqual(boxQuery({ kind: "system", id: "drafts" }), { status: "draft" });
+	assert.deepEqual(boxQuery({ kind: "system", id: "trash" }), { status: "trash" });
+	assert.deepEqual(boxQuery({ kind: "folder", id: "fld_1", name: "Clientes", color: "#db2777" }), { status: "received", folderId: "fld_1" });
+	assert.equal(leftSwipeAction({ kind: "system", id: "inbox" }), "archive");
+	assert.equal(leftSwipeAction({ kind: "system", id: "trash" }), "inbox");
+	assert.equal(leftSwipeAction({ kind: "system", id: "sent" }), null);
+	assert.equal(leftSwipeAction({ kind: "folder", id: "f", name: "x", color: "#2563eb" }), "archive");
+	assert.equal(sameBox({ kind: "folder", id: "f", name: "a", color: "" }, { kind: "folder", id: "f", name: "b", color: "" }), true);
+	assert.deepEqual(parseStoredBox(JSON.stringify({ kind: "system", id: "spam" })), { kind: "system", id: "spam" });
+	assert.deepEqual(parseStoredBox(JSON.stringify({ kind: "system", id: "nope" })), { kind: "system", id: "inbox" });
+	assert.deepEqual(parseStoredBox("{"), { kind: "system", id: "inbox" });
+	assert.deepEqual(parseStoredBox(null), { kind: "system", id: "inbox" });
 });

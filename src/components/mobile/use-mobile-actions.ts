@@ -8,6 +8,14 @@ import type { Message, MessageListResponse } from "@/hooks/types";
 import { postJson, useRefreshMail } from "./use-mobile-data";
 
 type ListCache = InfiniteData<MessageListResponse, number>;
+export type MoveAction = "archive" | "trash" | "inbox" | "spam" | "folder";
+
+const MOVED_KEY = {
+	archive: "mobile.thread.archived",
+	trash: "mobile.thread.trashed",
+	inbox: "mobile.folders.movedInbox",
+	spam: "mobile.folders.movedSpam",
+} as const;
 
 function rowIds(message: Message): string[] {
 	return message.threadMessageIds?.length ? message.threadMessageIds : [message.id];
@@ -46,31 +54,51 @@ export function useMobileActions() {
 		return ok ? starred : !starred;
 	}, [client, patchRows, showNotice, t]);
 
-	/** Archives or deletes every message the row stands for; Undo puts them back in the inbox. */
-	const move = useCallback(async (ids: string[], action: "archive" | "trash", rowId?: string) => {
-		if (rowId) patchRows(new Set([rowId]), () => null);
-		const ok = await postJson("/api/messages/bulk", { messageIds: ids, action });
+	/**
+	 * Archives, deletes, files in a folder or puts back in the inbox every message the row
+	 * stands for. Undo sends them back with `undo` (the inbox unless told otherwise).
+	 */
+	const move = useCallback(async (ids: string[], action: MoveAction, options: { rowId?: string; folder?: { id: string; name: string }; undo?: MoveAction | null } = {}) => {
+		if (options.rowId) patchRows(new Set([options.rowId]), () => null);
+		const ok = await postJson("/api/messages/bulk", { messageIds: ids, action, ...(action === "folder" && options.folder ? { folderId: options.folder.id } : {}) });
 		if (!ok) {
 			showNotice(t("mobile.thread.actionFailed"), { tone: "error" });
 			refresh();
 			return false;
 		}
-		showNotice(t(action === "archive" ? "mobile.thread.archived" : "mobile.thread.trashed"), {
+		const undo = options.undo === undefined ? "inbox" : options.undo;
+		const message = action === "folder"
+			? t("mobile.folders.movedTo", { name: options.folder?.name ?? "" })
+			: t(MOVED_KEY[action]);
+		showNotice(message, {
 			tone: "success",
 			durationMs: 5000,
-			actions: [{
+			actions: undo ? [{
 				label: t("mobile.thread.undo"),
 				onClick: async () => {
-					await postJson("/api/messages/bulk", { messageIds: ids, action: "inbox" });
+					await postJson("/api/messages/bulk", { messageIds: ids, action: undo });
 					refresh();
 				},
-			}],
+			}] : [],
 		});
 		refresh();
 		return true;
 	}, [patchRows, refresh, showNotice, t]);
 
-	const archiveRow = useCallback((message: Message) => move(rowIds(message), "archive", message.id), [move]);
+	const archiveRow = useCallback((message: Message) => move(rowIds(message), "archive", { rowId: message.id }), [move]);
 
-	return { toggleStar, archiveRow, move };
+	/** Puts an archived, spam or deleted row back in the inbox; Undo returns it to where it was. */
+	const restoreRow = useCallback((message: Message, from: "archived" | "spam" | "trash") => move(rowIds(message), "inbox", { rowId: message.id, undo: from === "archived" ? "archive" : from }), [move]);
+
+	/** Marks the row read or unread in place. */
+	const toggleRead = useCallback(async (message: Message) => {
+		const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
+		const ids = rowIds(message);
+		patchRows(new Set([message.id]), (row) => ({ ...row, read: unread, threadUnread: unread ? 0 : Math.max(1, ids.length) }));
+		const ok = await postJson("/api/messages/bulk", { messageIds: ids, action: unread ? "read" : "unread" });
+		if (!ok) showNotice(t("mobile.thread.actionFailed"), { tone: "error" });
+		refresh();
+	}, [patchRows, refresh, showNotice, t]);
+
+	return { toggleStar, archiveRow, restoreRow, toggleRead, move };
 }

@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { authFetch } from "@/lib/auth/client";
 import type { Message, MessageCounts, MessageListResponse, ThreadMessage } from "@/hooks/types";
+import { boxQuery, INBOX_BOX, type MobileBox } from "./mobile-utils";
 
 const PAGE = 30;
 
@@ -16,14 +17,20 @@ async function getJson<T>(url: string): Promise<T> {
 
 export type MobileListFilter = {
 	view: "inbox" | "promotions" | "search";
+	/** Which box "inbox" lists; the inbox itself when left out. */
+	box?: MobileBox;
 	unreadOnly?: boolean;
 	query?: string;
 };
 
 function listUrl(filter: MobileListFilter, mailboxId: string | undefined, offset: number): string {
 	const params = new URLSearchParams({ limit: String(PAGE), offset: String(offset), group: "thread" });
-	if (filter.view !== "search") params.set("status", "received");
-	if (filter.view === "promotions") params.set("category", "promotions");
+	if (filter.view === "promotions") {
+		params.set("status", "received");
+		params.set("category", "promotions");
+	} else if (filter.view !== "search") {
+		for (const [key, value] of Object.entries(boxQuery(filter.box ?? INBOX_BOX))) params.set(key, value);
+	}
 	if (filter.unreadOnly) params.set("read", "false");
 	if (filter.query) params.set("q", filter.query);
 	if (mailboxId && filter.view !== "search") params.set("mailboxId", mailboxId);
@@ -35,7 +42,7 @@ export function useMobileMessages(filter: MobileListFilter, enabled = true) {
 	const { selectedMailbox, isLoading } = useSelectedMailbox();
 	const mailboxId = selectedMailbox?.id;
 	const query = useInfiniteQuery({
-		queryKey: ["mobile-messages", filter.view, filter.unreadOnly ?? false, filter.query ?? "", filter.view === "search" ? "" : mailboxId ?? ""],
+		queryKey: ["mobile-messages", filter.view, filter.view === "inbox" ? `${filter.box?.kind ?? "system"}:${filter.box?.id ?? "inbox"}` : "", filter.unreadOnly ?? false, filter.query ?? "", filter.view === "search" ? "" : mailboxId ?? ""],
 		queryFn: ({ pageParam }) => getJson<MessageListResponse>(listUrl(filter, mailboxId, pageParam)),
 		initialPageParam: 0,
 		getNextPageParam: (last, pages) => {
@@ -95,6 +102,34 @@ export function useRefreshMail() {
 		void client.invalidateQueries({ queryKey: ["mobile-messages"] });
 		void client.invalidateQueries({ queryKey: ["mobile-counts"] });
 	}, [client]);
+}
+
+export type MobileFolder = { id: string; mailboxId: string; name: string; color: string };
+
+/** The open mailbox's folders, by name. */
+export function useMobileFolders() {
+	const { selectedMailbox, isLoading } = useSelectedMailbox();
+	const mailboxId = selectedMailbox?.id ?? "";
+	return useQuery({
+		queryKey: ["mobile-folders", mailboxId],
+		queryFn: () => getJson<{ folders?: MobileFolder[] }>(`/api/folders?mailboxId=${encodeURIComponent(mailboxId)}`)
+			.then((data) => [...(data.folders ?? [])].sort((a, b) => a.name.localeCompare(b.name))),
+		enabled: !isLoading && !!mailboxId,
+		staleTime: 60_000,
+	});
+}
+
+/** Creates a folder in a mailbox; answers the new folder, or an error code the sheet can name. */
+export async function createFolder(mailboxId: string, name: string, color: string): Promise<MobileFolder | "exists" | "failed"> {
+	const response = await authFetch("/api/folders", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ mailboxId, name, color }),
+	}).catch(() => null);
+	if (response?.status === 409) return "exists";
+	if (!response?.ok) return "failed";
+	if (typeof window !== "undefined") window.dispatchEvent(new Event("mailflare:folders-changed"));
+	return (await response.json()) as MobileFolder;
 }
 
 export async function postJson(url: string, body?: unknown): Promise<boolean> {

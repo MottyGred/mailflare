@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
 import { useCompose } from "@/components/compose/compose-context";
-import { Archive, ArrowLeft, Forward, Paperclip, Reply, ReplyAll, Star, Trash2 } from "@/components/icons";
+import { Archive, ArrowLeft, FolderInput, Forward, Paperclip, Reply, ReplyAll, Star, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -17,7 +17,9 @@ import { resolveEmailCidUrls } from "@/lib/email/html";
 import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { ThreadMessage } from "@/hooks/types";
+import { MobileFolderSheet } from "./mobile-folder-sheet";
 import { senderLabel } from "./mobile-message-row";
+import type { MobileBox } from "./mobile-utils";
 import { useMobileActions } from "./use-mobile-actions";
 import { postJson, useMobileBody, useMobileThread, useRefreshMail } from "./use-mobile-data";
 
@@ -123,6 +125,7 @@ export function MobileThread({ messageId }: { messageId: string }) {
 	const [starred, setStarred] = useState<boolean | null>(null);
 	const isStarred = starred ?? items.some((message) => message.starred);
 	const [busy, setBusy] = useState(false);
+	const [moving, setMoving] = useState(false);
 
 	const mailbox = mailboxes.find((entry) => entry.id === latest?.mailboxId) ?? null;
 	const ownAddress = mailbox ? getMailboxAddress(mailbox) : "";
@@ -144,6 +147,20 @@ export function MobileThread({ messageId }: { messageId: string }) {
 	async function act(action: "archive" | "trash") {
 		setBusy(true);
 		const ok = await move(items.map((message) => message.id), action);
+		setBusy(false);
+		if (ok) back();
+	}
+
+	/** Files the conversation where the move sheet says, then goes back to the list. */
+	async function moveTo(box: MobileBox) {
+		const ids = items.map((message) => message.id);
+		if (!ids.length) return;
+		setBusy(true);
+		const ok = box.kind === "folder"
+			? await move(ids, "folder", { folder: { id: box.id, name: box.name } })
+			: box.id === "archived" ? await move(ids, "archive")
+				: box.id === "spam" || box.id === "trash" ? await move(ids, box.id)
+					: await move(ids, "inbox", { undo: null });
 		setBusy(false);
 		if (ok) back();
 	}
@@ -205,6 +222,7 @@ export function MobileThread({ messageId }: { messageId: string }) {
 			<header className="flex shrink-0 items-center gap-1 bg-canvas px-2 py-2">
 				<IconButton aria-label={t("mobile.thread.back")} onClick={back}><ArrowLeft className="h-5 w-5" /></IconButton>
 				<div className="flex-1" />
+				<IconButton aria-label={t("mobile.folders.move")} onClick={() => setMoving(true)} disabled={busy || !latest}><FolderInput className="h-5 w-5" /></IconButton>
 				<IconButton aria-label={t("mobile.thread.archive")} onClick={() => void act("archive")} disabled={busy || !latest}><Archive className="h-5 w-5" /></IconButton>
 				<IconButton aria-label={t("mobile.thread.trash")} onClick={() => void act("trash")} disabled={busy || !latest}><Trash2 className="h-5 w-5" /></IconButton>
 				<IconButton aria-label={isStarred ? t("mobile.thread.unstar") : t("mobile.thread.star")} aria-pressed={isStarred} onClick={() => void toggleStar()} disabled={!latest}>
@@ -267,6 +285,7 @@ export function MobileThread({ messageId }: { messageId: string }) {
 					</IconButton>
 				</footer>
 			)}
+			<MobileFolderSheet open={moving} onOpenChange={setMoving} mode="move" onPick={(box) => void moveTo(box)} />
 		</div>
 	);
 }
