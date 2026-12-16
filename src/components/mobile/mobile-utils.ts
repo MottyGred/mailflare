@@ -97,3 +97,50 @@ export function initialsFor(name: string): string {
 	const letters = words.slice(0, 2).map((word) => word[0]?.toUpperCase() ?? "");
 	return letters.join("") || "?";
 }
+
+/** The places the phone view can list: the inbox, a built-in view or one of the mailbox's folders. */
+export type MobileSystemBox = "inbox" | "starred" | "sent" | "drafts" | "archived" | "spam" | "trash";
+export type MobileBox = { kind: "system"; id: MobileSystemBox } | { kind: "folder"; id: string; name: string; color: string };
+
+export const MOBILE_SYSTEM_BOXES: MobileSystemBox[] = ["inbox", "starred", "sent", "drafts", "archived", "spam", "trash"];
+export const INBOX_BOX: MobileBox = { kind: "system", id: "inbox" };
+
+/** Query parameters for /api/messages that list `box` (the same filters as the web's views). */
+export function boxQuery(box: MobileBox): Record<string, string> {
+	if (box.kind === "folder") return { status: "received", folderId: box.id };
+	switch (box.id) {
+		case "inbox": return { status: "received" };
+		case "starred": return { starred: "true" };
+		case "sent": return { status: "sent" };
+		case "drafts": return { status: "draft" };
+		default: return { status: box.id };
+	}
+}
+
+/** Same box? Folders compare by id. */
+export function sameBox(a: MobileBox, b: MobileBox): boolean {
+	return a.kind === b.kind && a.id === b.id;
+}
+
+/** What swiping a row left does in `box`: archive from the inbox and folders, put back in the inbox elsewhere. */
+export function leftSwipeAction(box: MobileBox): "archive" | "inbox" | null {
+	if (box.kind === "folder") return "archive";
+	if (box.id === "inbox" || box.id === "starred") return "archive";
+	if (box.id === "archived" || box.id === "spam" || box.id === "trash") return "inbox";
+	return null;
+}
+
+/** Reads a saved box back, falling back to the inbox for anything unexpected. */
+export function parseStoredBox(value: string | null): MobileBox {
+	if (!value) return INBOX_BOX;
+	try {
+		const parsed = JSON.parse(value) as Partial<MobileBox> & { name?: unknown; color?: unknown };
+		if (parsed.kind === "system" && MOBILE_SYSTEM_BOXES.includes(parsed.id as MobileSystemBox)) return { kind: "system", id: parsed.id as MobileSystemBox };
+		if (parsed.kind === "folder" && typeof parsed.id === "string" && typeof parsed.name === "string" && typeof parsed.color === "string") {
+			return { kind: "folder", id: parsed.id, name: parsed.name, color: parsed.color };
+		}
+	} catch {
+		// Not JSON: start from the inbox.
+	}
+	return INBOX_BOX;
+}

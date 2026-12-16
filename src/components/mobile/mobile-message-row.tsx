@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
-import { Archive, Star } from "@/components/icons";
+import { Archive, Inbox, Mail, MailOpen, Star } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { IconButton } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName } from "@/lib/email/address";
@@ -11,7 +11,7 @@ import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/hooks/types";
 
-const SWIPE_ARCHIVE = 96;
+const SWIPE_COMMIT = 96;
 
 export function senderLabel(message: Pick<Message, "fromContactName" | "fromAddr">): string {
 	return message.fromContactName?.trim() || getEmailDisplayName(message.fromAddr);
@@ -26,15 +26,18 @@ function rowTime(createdAt: string, now: Date): string {
 }
 
 /**
- * One conversation in a list. Tapping opens it; the star toggles in place;
- * swiping left past the line archives it (when `onArchive` is given).
+ * One conversation in a list. Tapping opens it; the star toggles in place.
+ * Swiping right past the line marks it read or unread; swiping left archives
+ * it, or puts it back in the inbox (`swipeLeft` says which).
  */
-export function MobileMessageRow({ message, now, index = 0, onToggleStar, onArchive }: {
+export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive" }: {
 	message: Message;
 	now: Date;
 	index?: number;
 	onToggleStar: (message: Message) => void;
-	onArchive?: (message: Message) => void;
+	onSwipeRight?: (message: Message) => void;
+	onSwipeLeft?: (message: Message) => void;
+	swipeLeft?: "archive" | "inbox" | null;
 }) {
 	const { t } = useLanguage();
 	const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
@@ -45,7 +48,7 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onArch
 	const moved = useRef(false);
 
 	function onPointerDown(event: React.PointerEvent) {
-		if (!onArchive || event.pointerType === "mouse") return;
+		if ((!onSwipeLeft && !onSwipeRight) || event.pointerType === "mouse") return;
 		start.current = { x: event.clientX, y: event.clientY, swiping: false };
 		moved.current = false;
 	}
@@ -56,27 +59,37 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onArch
 		const deltaY = event.clientY - origin.y;
 		if (!origin.swiping) {
 			if (Math.abs(deltaY) > 10) { start.current = null; return; }
-			if (deltaX < -12) origin.swiping = true;
+			if ((deltaX < -12 && onSwipeLeft) || (deltaX > 12 && onSwipeRight)) origin.swiping = true;
 			else return;
 		}
 		moved.current = true;
-		setDx(Math.min(0, deltaX));
+		setDx(Math.max(onSwipeLeft ? -320 : 0, Math.min(onSwipeRight ? 200 : 0, deltaX)));
 	}
 	function onPointerEnd() {
 		const origin = start.current;
 		start.current = null;
 		if (!origin?.swiping) return;
-		if (dx <= -SWIPE_ARCHIVE && onArchive) {
+		if (dx <= -SWIPE_COMMIT && onSwipeLeft) {
 			setLeaving(true);
-			window.setTimeout(() => onArchive(message), 180);
-		} else setDx(0);
+			window.setTimeout(() => onSwipeLeft(message), 180);
+		} else {
+			if (dx >= SWIPE_COMMIT && onSwipeRight) onSwipeRight(message);
+			setDx(0);
+		}
 	}
 
 	return (
 		<li className={cn("mobile-rise relative overflow-hidden", leaving && "transition-opacity duration-200 opacity-0")} style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}>
-			{onArchive && dx < 0 && (
-				<div className={cn("absolute inset-0 flex items-center justify-end px-6 transition-colors", dx <= -SWIPE_ARCHIVE ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
-					<Archive className="h-5 w-5" />
+			{onSwipeLeft && dx < 0 && (
+				<div className={cn("absolute inset-0 flex items-center justify-end gap-2 px-6 text-sm font-semibold transition-colors", dx <= -SWIPE_COMMIT ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
+					{swipeLeft === "inbox" ? <Inbox className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} /> : <Archive className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />}
+					{t(swipeLeft === "inbox" ? "mobile.swipe.inbox" : "mobile.swipe.archive")}
+				</div>
+			)}
+			{onSwipeRight && dx > 0 && (
+				<div className={cn("absolute inset-0 flex items-center justify-start gap-2 px-6 text-sm font-semibold transition-colors", dx >= SWIPE_COMMIT ? "bg-success text-on-fill" : "bg-success-tint text-success")} aria-hidden>
+					{unread ? <MailOpen className={cn("h-5 w-5 transition-transform", dx >= SWIPE_COMMIT && "scale-125")} /> : <Mail className={cn("h-5 w-5 transition-transform", dx >= SWIPE_COMMIT && "scale-125")} />}
+					{t(unread ? "mobile.swipe.read" : "mobile.swipe.unread")}
 				</div>
 			)}
 			<div
