@@ -189,7 +189,7 @@ export function MobileAccountMenu() {
 					</section>
 
 					<section className="grid grid-cols-3 gap-1 border-t border-line-subtle p-2">
-						<Button variant="ghost" onClick={() => go("/settings")} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
+						<Button variant="ghost" onClick={() => go("/m?settings=appearance")} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
 							<Settings className="h-5 w-5" />{t("mobile.account.settings")}
 						</Button>
 						<Button variant="ghost" onClick={openClassic} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">

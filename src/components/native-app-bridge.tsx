@@ -21,7 +21,7 @@ export function NativeAppBridge() {
 
 	useEffect(() => {
 		if (!nativeRuntime() || prefersClassicView()) return;
-		const target = mobilePathFor(pathname);
+		const target = mobilePathFor(pathname, window.location.search);
 		if (target) router.replace(target);
 	}, [pathname, router]);
 

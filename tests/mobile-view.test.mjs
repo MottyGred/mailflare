@@ -51,6 +51,9 @@ test("the app moves the inbox and opened messages to the phone view only", () =>
 	assert.equal(mobilePathFor("/settings"), null);
 	assert.equal(mobilePathFor("/calendar"), null);
 	assert.equal(mobilePathFor("/m"), null);
+	assert.equal(mobilePathFor("/inbox", "?settings=appearance"), "/m?settings=appearance");
+	assert.equal(mobilePathFor("/inbox", "?settings=mailboxes%2Fmb_1&x=1"), "/m?settings=mailboxes%2Fmb_1");
+	assert.equal(mobilePathFor("/inbox", "?x=1"), "/m");
 });
 
 test("weeks start on Monday and day keys shift across months", () => {
