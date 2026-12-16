@@ -3512,5 +3512,15 @@
 	"mobile.calendar.unavailable": "El calendario no está disponible para esta cuenta",
 	"mobile.loadError": "No se pudo cargar",
 	"mobile.retry": "Reintentar",
-	"mobile.thread.me": "mí"
+	"mobile.thread.me": "mí",
+	"mobile.accounts.title": "Cuentas",
+	"mobile.accounts.current": "Cuenta abierta",
+	"mobile.accounts.mailboxes": "Buzones de esta cuenta",
+	"mobile.accounts.others": "Cambiar a",
+	"mobile.accounts.switch": "Cambiar",
+	"mobile.accounts.switching": "Cambiando…",
+	"mobile.accounts.add": "Añadir otra cuenta",
+	"mobile.accounts.addHint": "Entra con otro correo. Esta cuenta sigue abierta.",
+	"mobile.accounts.limit": "Puedes tener hasta 5 cuentas abiertas.",
+	"mobile.accounts.switchFailed": "Esa cuenta necesita que entres otra vez."
 }

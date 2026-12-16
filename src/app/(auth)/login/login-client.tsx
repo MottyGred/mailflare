@@ -336,6 +336,11 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
             {t("passkey.lostAllHint")}
           </p>
         </details>
+        {adding && (
+          <Button type="button" variant="ghost" className="h-11 w-full rounded-full" disabled={loading} onClick={() => router.back()}>
+            {t("common.cancel")}
+          </Button>
+        )}
       </form>
     </AuthShell>
   );
