@@ -1,0 +1,4 @@
+
+# Firebase config for push, written by CI from a secret
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist

@@ -1,0 +1,91 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { AUTH_SESSION_CHANGED_EVENT, authFetch } from "@/lib/auth/client";
+import type { AuthSessionChangedDetail } from "@/lib/auth/client-types";
+import { NATIVE_PUSH_TOKEN_KEY, nativeRuntime, notificationTarget } from "./native-app-bridge-utils";
+
+/**
+ * Runs only inside the ADesign Mail app (mobile/): asks for notification
+ * permission, hands the phone's push token to the server for the signed-in
+ * account, drops it on sign-out, and opens the message a notification names.
+ * In a browser it does nothing.
+ */
+export function NativeAppBridge() {
+	const router = useRouter();
+
+	useEffect(() => {
+		const runtime = nativeRuntime();
+		const push = runtime?.push;
+		if (!runtime || !push) return;
+		let cancelled = false;
+		const listeners: Array<{ remove: () => Promise<void> | void }> = [];
+
+		const storedToken = () => {
+			try {
+				return localStorage.getItem(NATIVE_PUSH_TOKEN_KEY);
+			} catch {
+				return null;
+			}
+		};
+
+		const forget = async () => {
+			const token = storedToken();
+			if (!token) return;
+			await fetch("/api/mobile/app-push", {
+				method: "DELETE",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ token }),
+			}).catch(() => undefined);
+		};
+
+		const sync = async () => {
+			const token = storedToken();
+			if (!token) return;
+			const response = await authFetch("/api/mobile/app-push", {
+				method: "PUT",
+				redirectOnUnauthorized: false,
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ platform: runtime.platform, token, deviceName: await runtime.deviceModel() }),
+			}).catch(() => null);
+			// Signed out: this phone must not keep getting the last account's mail.
+			if (response?.status === 401) await forget();
+		};
+
+		const onSessionChanged = (event: Event) => {
+			const { authenticated } = (event as CustomEvent<AuthSessionChangedDetail>).detail ?? { authenticated: false };
+			void (authenticated ? sync() : forget());
+		};
+		window.addEventListener(AUTH_SESSION_CHANGED_EVENT, onSessionChanged);
+
+		(async () => {
+			listeners.push(await push.addListener("registration", ({ value }) => {
+				try {
+					localStorage.setItem(NATIVE_PUSH_TOKEN_KEY, value);
+				} catch {
+					// Private storage off: the token still goes to the server this once.
+				}
+				void sync();
+			}));
+			listeners.push(await push.addListener("pushNotificationActionPerformed", ({ notification }) => {
+				const target = notificationTarget(notification.data);
+				if (target) router.push(target);
+			}));
+			if (runtime.platform === "android") {
+				await push.createChannel?.({ id: "mail", name: "Correo nuevo", importance: 4, visibility: 0, vibration: true }).catch(() => undefined);
+			}
+			let permission = await push.checkPermissions();
+			if (permission.receive === "prompt" || permission.receive === "prompt-with-rationale") permission = await push.requestPermissions();
+			if (!cancelled && permission.receive === "granted") await push.register();
+		})().catch((error) => console.warn("[app] push setup failed", error));
+
+		return () => {
+			cancelled = true;
+			window.removeEventListener(AUTH_SESSION_CHANGED_EVENT, onSessionChanged);
+			for (const listener of listeners) void listener.remove();
+		};
+	}, [router]);
+
+	return null;
+}

@@ -5,6 +5,7 @@ import { newId } from "@/lib/ids";
 import type { NewMessageNotification } from "@/lib/realtime/types";
 import { encryptPreview, importApnsKey, signApnsJwt } from "./native-crypto";
 import { isRelayHandle, relayBaseUrl, sendViaRelay } from "./relay";
+import { fcmConfig, sendFcmPush } from "./fcm";
 
 /**
  * Native push relay for the mobile apps (APNs). Configured with the
@@ -22,11 +23,12 @@ function apnsConfig(env: CloudflareEnv): ApnsConfig | null {
 
 /** Whether this server can deliver a push at all: with its own APNs key or through a relay. */
 export function isNativePushConfigured(env: CloudflareEnv): boolean {
-	return apnsConfig(env) !== null || relayBaseUrl(env) !== null;
+	return apnsConfig(env) !== null || relayBaseUrl(env) !== null || fcmConfig(env) !== null;
 }
 
-/** Whether a registration with this token can be delivered: a relay handle needs the relay, an APNs token needs a key. */
-export function canDeliverTo(env: CloudflareEnv, token: string): boolean {
+/** Whether a registration with this token can be delivered: a relay handle needs the relay, an APNs token needs a key, an FCM token the Firebase account. */
+export function canDeliverTo(env: CloudflareEnv, token: string, platform: "apns" | "fcm" = "apns"): boolean {
+	if (platform === "fcm") return fcmConfig(env) !== null;
 	return isRelayHandle(token) ? relayBaseUrl(env) !== null : apnsConfig(env) !== null;
 }
 
@@ -43,7 +45,7 @@ async function providerToken(config: ApnsConfig): Promise<string> {
 }
 
 export type PushRegistration = {
-	platform: "apns";
+	platform: "apns" | "fcm";
 	token: string;
 	environment: "production" | "sandbox";
 	topic: string;
@@ -101,11 +103,19 @@ export async function sendNativePush(env: CloudflareEnv, userIds: string[], mess
 	const allowedKeys = registered.some((device) => device.mailboxScoped)
 		? new Set((await db.select({ keyId: mcpKeyMailboxes.keyId }).from(mcpKeyMailboxes).where(eq(mcpKeyMailboxes.mailboxId, message.mailboxId))).map((row) => row.keyId))
 		: null;
-	const devices = registered.filter((device) => !device.mailboxScoped || allowedKeys?.has(device.apiKeyId));
-	if (devices.length === 0) {
+	const allowed = registered.filter((device) => !device.mailboxScoped || allowedKeys?.has(device.apiKeyId));
+	if (allowed.length === 0) {
 		console.info(`Native push: no registered devices for ${userIds.length} user(s)`);
 		return;
 	}
+	const android = allowed.filter((device) => device.platform === "fcm");
+	const devices = allowed.filter((device) => device.platform !== "fcm");
+	const goneAndroid = await sendFcmPush(env, android, message).catch((error) => {
+		console.error("Android push errored", error);
+		return [] as string[];
+	});
+	if (goneAndroid.length) await db.delete(pushDevices).where(inArray(pushDevices.id, goneAndroid));
+	if (devices.length === 0) return;
 	const config = apnsConfig(env);
 	const relay = relayBaseUrl(env);
 	let apnsToken: string | null = null;
