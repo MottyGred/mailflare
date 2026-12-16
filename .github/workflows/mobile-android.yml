@@ -4,7 +4,7 @@ name: App Android (ADesign Mail)
 # and the AAB (for Google Play) as downloadable artifacts of the run.
 #
 # Optional repository secrets:
-#   GOOGLE_SERVICES_JSON       google-services.json from Firebase (push notifications)
+#   GOOGLE_SERVICES_JSON       replaces the committed google-services.json (Firebase project adesign-mail)
 #   ANDROID_KEYSTORE_BASE64    upload keystore, base64 (signs the release build)
 #   ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # Without a keystore only the debug APK is built.
@@ -51,8 +51,8 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
             echo "Push notifications: on"
-          else
-            echo "::warning::GOOGLE_SERVICES_JSON is not set: the app builds without push notifications"
+          elif [ ! -f android/app/google-services.json ]; then
+            echo "::warning::No google-services.json: the app builds without push notifications"
           fi
       - run: npx cap sync android
       - name: Debug APK

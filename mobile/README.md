@@ -32,9 +32,12 @@ Capacitor 9 pide Node 24 o más nuevo y Java 21.
 
 ## Notificaciones (Android)
 
-1. En [Firebase](https://console.firebase.google.com) crea un proyecto y una app Android con el paquete `com.adesign.mail`.
-2. Descarga `google-services.json` y guárdalo como secreto `GOOGLE_SERVICES_JSON` del repositorio (o cópialo en `android/app/` para compilar a mano; está en `.gitignore`).
-3. En Firebase → Configuración → Cuentas de servicio, genera una clave privada (JSON) y guárdala completa como secreto `FCM_SERVICE_ACCOUNT` del Worker (`wrangler secret put FCM_SERVICE_ACCOUNT`).
+El proyecto de Firebase es `adesign-mail` (app Android `com.adesign.mail`).
+`android/app/google-services.json` está en el repositorio: solo identifica la
+app y Google lo considera público. Lo secreto es la clave de la cuenta de
+servicio (Firebase → Configuración → Cuentas de servicio → Generar nueva clave
+privada): su JSON completo va en el secreto `FCM_SERVICE_ACCOUNT` del Worker,
+nunca en el repositorio.
 
 El servidor registra cada teléfono con `PUT /api/mobile/app-push` (sesión de la
 web) y le crea una clave de dispositivo que aparece en **Ajustes → Seguridad**;
