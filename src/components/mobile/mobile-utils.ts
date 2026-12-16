@@ -42,10 +42,13 @@ export function groupByDay<T extends { createdAt: string }>(items: T[], now: Dat
  * Where the app should be instead of a classic screen: the inbox and a message
  * opened from a notification have phone versions. Everything else stays as is.
  */
-export function mobilePathFor(pathname: string): string | null {
-	if (pathname === "/" || pathname === "/inbox") return "/m";
+export function mobilePathFor(pathname: string, search = ""): string | null {
+	// Settings open as a modal named by ?settings=; the phone view shows the same modal.
+	const settings = new URLSearchParams(search).get("settings");
+	const keep = settings === null ? "" : `?${new URLSearchParams({ settings }).toString()}`;
+	if (pathname === "/" || pathname === "/inbox") return `/m${keep}`;
 	const message = /^\/inbox\/([A-Za-z0-9_-]+)\/?$/.exec(pathname);
-	if (message) return `/m/mail/${message[1]}`;
+	if (message) return `/m/mail/${message[1]}${keep}`;
 	return null;
 }
 

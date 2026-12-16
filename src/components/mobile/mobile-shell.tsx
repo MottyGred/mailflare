@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { AUTH_SESSION_CHANGED_EVENT } from "@/lib/auth/client";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { AuthGuard } from "@/components/auth/auth-guard";
@@ -13,6 +13,7 @@ import { FloatingComposer } from "@/components/compose/floating-composer";
 import { CalendarDays, Mail, Search } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { MailboxProvider } from "@/components/mailbox-provider";
+import { SettingsModal } from "@/components/settings/settings-modal";
 import { SidebarProvider } from "@/components/sidebar-state";
 import { cn } from "@/lib/utils";
 import { useMobileUnread } from "./use-mobile-data";
@@ -92,6 +93,8 @@ export function MobileShell({ children, className }: { children: ReactNode; clas
 						</div>
 						<ForgetOnAccountChange />
 						<FloatingComposer />
+						{/* Opened by ?settings=, so settings show over the phone view instead of leaving it. */}
+						<Suspense fallback={null}><SettingsModal hideButton /></Suspense>
 						<AppToaster />
 					</ComposeProvider>
 				</MailboxProvider>
