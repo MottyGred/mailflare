@@ -20,9 +20,9 @@ await build({
 	logLevel: "silent",
 });
 
-const { PRO_TEMPLATE_IDS, defaultBrand, parseStoredBrand, renderProTemplate, safeColor, safeLogoUrl, websiteHref } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+const { PRO_TEMPLATE_IDS, defaultBrand, gradientSteps, iconOrigin, parseStoredBrand, renderProTemplate, safeColor, safeLogoUrl, websiteHref } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 
-const brand = { name: "ADesign", color: "#1994d2", logoUrl: "", phone: "809-000-0000", address: "Santo Domingo", website: "adesign.do", note: "Confidencial" };
+const brand = { name: "ADesign", person: "Anthony Espinal", tagline: "Software a medida", color: "#1994d2", color2: "#755bcf", email: "hola@adesign.do", logoUrl: "", phone: "809-000-0000", address: "Santo Domingo", website: "adesign.do", note: "Confidencial" };
 
 test("every layout has a header, a body and a footer with the brand", () => {
 	for (const id of PRO_TEMPLATE_IDS) {
@@ -33,6 +33,10 @@ test("every layout has a header, a body and a footer with the brand", () => {
 		assert.match(html, /809-000-0000/, id);
 		assert.match(html, /href="https:\/\/adesign\.do\/"/, id);
 		assert.match(html, /Confidencial/, id);
+		assert.match(html, /Anthony Espinal/, id);
+		assert.match(html, /Software a medida/, id);
+		assert.match(html, /href="mailto:hola@adesign\.do"/, id);
+		assert.match(html, /href="tel:809-000-0000"|href="tel:8090000000"/, id);
 		assert.doesNotMatch(html, /<script|class=|javascript:/i, id);
 	}
 });
@@ -49,19 +53,32 @@ test("brand values cannot break out of the HTML", () => {
 	assert.equal(websiteHref("ftp://x"), "");
 });
 
+test("the footer reads like the signature: icons from this site, a gradient line", () => {
+	const html = renderProTemplate("classic", brand, "https://mail.adesign.do");
+	assert.match(html, /src="https:\/\/mail\.adesign\.do\/email-icons\/tel\.png"/);
+	assert.match(html, /email-icons\/map\.png/);
+	assert.doesNotMatch(renderProTemplate("classic", brand, "http://localhost:3000"), /email-icons/);
+	assert.equal(iconOrigin("https://mail.adesign.do/x"), "https://mail.adesign.do");
+	assert.deepEqual(gradientSteps("#000000", "#ffffff", 3), ["#000000", "#808080", "#ffffff"]);
+	assert.match(html, /background:#1994d2/);
+	assert.match(html, /background:#755bcf/);
+});
+
 test("a logo replaces the name in the header", () => {
 	const html = renderProTemplate("band", { ...brand, logoUrl: "https://adesign.do/logo.png" });
 	assert.match(html, /<img src="https:\/\/adesign\.do\/logo\.png" alt="ADesign"/);
 });
 
 test("the saved brand is read over the mailbox defaults", () => {
-	const fallback = defaultBrand({ displayName: "Raíz", hostname: "raiz.do" });
+	const fallback = defaultBrand({ displayName: "Raíz", hostname: "raiz.do", localPart: "hola" });
 	assert.equal(fallback.website, "www.raiz.do");
+	assert.equal(fallback.email, "hola@raiz.do");
+	assert.equal(fallback.person, "Raíz");
 	assert.deepEqual(parseStoredBrand(null, fallback), fallback);
 	assert.deepEqual(parseStoredBrand("nope", fallback), fallback);
 	const stored = parseStoredBrand(JSON.stringify({ phone: "809", color: "bad", extra: 1, name: 5 }), fallback);
 	assert.equal(stored.phone, "809");
-	assert.equal(stored.name, "Raíz");
+	assert.equal(stored.person, "Raíz");
 	assert.equal(stored.color, "#c4069f");
 	assert.equal("extra" in stored, false);
 });

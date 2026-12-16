@@ -42,7 +42,7 @@ function Preview({ html, scale, height }: { html: string; scale: number; height:
 export function ProTemplatesDialog({ open, onOpenChange, mailbox, onUse }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	mailbox: { id: string; displayName?: string | null; hostname?: string | null } | null;
+	mailbox: { id: string; displayName?: string | null; hostname?: string | null; localPart?: string | null } | null;
 	onUse: (html: string) => void;
 }) {
 	return (
@@ -64,7 +64,7 @@ function readBrand(key: string, fallback: ProBrand): ProBrand {
 }
 
 function Gallery({ mailbox, onClose, onUse }: {
-	mailbox: { id: string; displayName?: string | null; hostname?: string | null } | null;
+	mailbox: { id: string; displayName?: string | null; hostname?: string | null; localPart?: string | null } | null;
 	onClose: () => void;
 	onUse: (html: string) => void;
 }) {
@@ -85,7 +85,9 @@ function Gallery({ mailbox, onClose, onUse }: {
 		});
 	}
 
-	const html = useMemo(() => renderProTemplate(selected, brand), [selected, brand]);
+	// Contact icons come from this installation, so the recipient's mail app can load them.
+	const origin = typeof window === "undefined" ? "" : window.location.origin;
+	const html = useMemo(() => renderProTemplate(selected, brand, origin), [selected, brand, origin]);
 
 	return (
 		<>
@@ -104,7 +106,7 @@ function Gallery({ mailbox, onClose, onUse }: {
 							onClick={() => setSelected(id)}
 							className={cn("h-auto w-36 shrink-0 flex-col items-stretch gap-1.5 rounded-xl p-1.5 text-left font-normal", selected === id ? "bg-accent-tint ring-2 ring-accent" : "hover:bg-surface-muted")}
 						>
-							<Preview html={renderProTemplate(id, brand)} scale={0.22} height={112} />
+							<Preview html={renderProTemplate(id, brand, origin)} scale={0.22} height={112} />
 							<span className={cn("flex items-center gap-1 px-1 text-sm", selected === id ? "font-semibold text-accent" : "text-fg")}>
 								{selected === id && <Check className="h-4 w-4" />}{t(TEMPLATE_LABEL[id])}
 							</span>
@@ -115,8 +117,14 @@ function Gallery({ mailbox, onClose, onUse }: {
 				<div className="grid gap-4 border-t border-line-subtle px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
 					<div className="space-y-3">
 						<h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("proTemplates.brand")}</h3>
+						<Field htmlFor="pro-template-person" label={t("proTemplates.person")}>
+							<Input id="pro-template-person" value={brand.person} maxLength={120} onChange={(event) => update("person", event.target.value)} />
+						</Field>
 						<Field htmlFor="pro-template-name" label={t("proTemplates.name")}>
 							<Input id="pro-template-name" value={brand.name} maxLength={120} onChange={(event) => update("name", event.target.value)} />
+						</Field>
+						<Field htmlFor="pro-template-tagline" label={t("proTemplates.tagline")}>
+							<Input id="pro-template-tagline" value={brand.tagline} maxLength={160} placeholder={t("proTemplates.taglinePlaceholder")} onChange={(event) => update("tagline", event.target.value)} />
 						</Field>
 						<div>
 							<span className="mb-1.5 block text-sm font-medium text-fg">{t("proTemplates.color")}</span>
@@ -137,11 +145,42 @@ function Gallery({ mailbox, onClose, onUse }: {
 								))}
 							</div>
 						</div>
+						<div>
+							<span className="mb-1.5 block text-sm font-medium text-fg">{t("proTemplates.color2")}</span>
+							<div role="radiogroup" aria-label={t("proTemplates.color2")} className="flex flex-wrap gap-2">
+								<Button
+									variant="outline"
+									role="radio"
+									aria-checked={brand.color2 === ""}
+									onClick={() => update("color2", "")}
+									className={cn("h-8 rounded-full px-3 text-xs", brand.color2 === "" && "ring-2 ring-fg ring-offset-2 ring-offset-surface")}
+								>
+									{t("proTemplates.color2None")}
+								</Button>
+								{PRO_BRAND_COLORS.map((value) => (
+									<Button
+										key={value}
+										variant="ghost"
+										role="radio"
+										aria-checked={brand.color2 === value}
+										aria-label={value}
+										onClick={() => update("color2", value)}
+										className={cn("flex h-8 w-8 items-center justify-center rounded-full p-0 ring-offset-2 ring-offset-surface", brand.color2 === value && "ring-2 ring-fg")}
+										style={{ backgroundColor: value }}
+									>
+										{brand.color2 === value && <Check className="h-4 w-4 text-on-fill" />}
+									</Button>
+								))}
+							</div>
+						</div>
 						<Field htmlFor="pro-template-logo" label={t("proTemplates.logo")} hint={t("proTemplates.logoHint")}>
 							<Input id="pro-template-logo" value={brand.logoUrl} inputMode="url" placeholder="https://…/logo.png" onChange={(event) => update("logoUrl", event.target.value)} />
 						</Field>
 						<Field htmlFor="pro-template-phone" label={t("proTemplates.phone")}>
 							<Input id="pro-template-phone" value={brand.phone} inputMode="tel" onChange={(event) => update("phone", event.target.value)} />
+						</Field>
+						<Field htmlFor="pro-template-email" label={t("proTemplates.email")}>
+							<Input id="pro-template-email" value={brand.email} inputMode="email" onChange={(event) => update("email", event.target.value)} />
 						</Field>
 						<Field htmlFor="pro-template-website" label={t("proTemplates.website")}>
 							<Input id="pro-template-website" value={brand.website} inputMode="url" onChange={(event) => update("website", event.target.value)} />
