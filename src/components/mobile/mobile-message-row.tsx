@@ -1,0 +1,130 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { ContactAvatar } from "@/components/contacts/contact-avatar";
+import { Archive, Star } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { IconButton } from "@/design-system";
+import { getEmailAddress, getEmailDisplayName } from "@/lib/email/address";
+import { formatUserDate } from "@/lib/time/utils";
+import { cn } from "@/lib/utils";
+import type { Message } from "@/hooks/types";
+
+const SWIPE_ARCHIVE = 96;
+
+export function senderLabel(message: Pick<Message, "fromContactName" | "fromAddr">): string {
+	return message.fromContactName?.trim() || getEmailDisplayName(message.fromAddr);
+}
+
+function rowTime(createdAt: string, now: Date): string {
+	const date = new Date(createdAt);
+	const sameDay = date.toDateString() === now.toDateString();
+	return sameDay
+		? formatUserDate(date, { hour: "numeric", minute: "2-digit" })
+		: formatUserDate(date, { day: "numeric", month: "short" });
+}
+
+/**
+ * One conversation in a list. Tapping opens it; the star toggles in place;
+ * swiping left past the line archives it (when `onArchive` is given).
+ */
+export function MobileMessageRow({ message, now, index = 0, onToggleStar, onArchive }: {
+	message: Message;
+	now: Date;
+	index?: number;
+	onToggleStar: (message: Message) => void;
+	onArchive?: (message: Message) => void;
+}) {
+	const { t } = useLanguage();
+	const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
+	const name = senderLabel(message);
+	const [dx, setDx] = useState(0);
+	const [leaving, setLeaving] = useState(false);
+	const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
+	const moved = useRef(false);
+
+	function onPointerDown(event: React.PointerEvent) {
+		if (!onArchive || event.pointerType === "mouse") return;
+		start.current = { x: event.clientX, y: event.clientY, swiping: false };
+		moved.current = false;
+	}
+	function onPointerMove(event: React.PointerEvent) {
+		const origin = start.current;
+		if (!origin) return;
+		const deltaX = event.clientX - origin.x;
+		const deltaY = event.clientY - origin.y;
+		if (!origin.swiping) {
+			if (Math.abs(deltaY) > 10) { start.current = null; return; }
+			if (deltaX < -12) origin.swiping = true;
+			else return;
+		}
+		moved.current = true;
+		setDx(Math.min(0, deltaX));
+	}
+	function onPointerEnd() {
+		const origin = start.current;
+		start.current = null;
+		if (!origin?.swiping) return;
+		if (dx <= -SWIPE_ARCHIVE && onArchive) {
+			setLeaving(true);
+			window.setTimeout(() => onArchive(message), 180);
+		} else setDx(0);
+	}
+
+	return (
+		<li className={cn("mobile-rise relative overflow-hidden", leaving && "transition-opacity duration-200 opacity-0")} style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}>
+			{onArchive && dx < 0 && (
+				<div className={cn("absolute inset-0 flex items-center justify-end px-6 transition-colors", dx <= -SWIPE_ARCHIVE ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
+					<Archive className="h-5 w-5" />
+				</div>
+			)}
+			<div
+				className={cn("relative flex items-start gap-3 bg-surface px-4 py-3", dx === 0 && "transition-transform duration-200")}
+				style={dx ? { transform: `translateX(${leaving ? -400 : dx}px)` } : undefined}
+				onPointerDown={onPointerDown}
+				onPointerMove={onPointerMove}
+				onPointerUp={onPointerEnd}
+				onPointerCancel={onPointerEnd}
+			>
+				<ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={name} hasManagedAvatar={message.fromContactHasAvatar} className="h-10 w-10" />
+				<Link
+					href={`/m/mail/${message.id}`}
+					className="min-w-0 flex-1 focus:outline-none"
+					onClick={(event) => { if (moved.current) event.preventDefault(); }}
+					draggable={false}
+				>
+					<div className="flex items-baseline gap-2">
+						<span className={cn("min-w-0 flex-1 truncate text-sm", unread ? "font-semibold text-fg" : "font-medium text-fg-secondary")}>
+							{name}
+							{(message.threadCount ?? 1) > 1 && <span className="ml-1 text-xs font-normal text-fg-muted">{message.threadCount}</span>}
+						</span>
+						<span className={cn("shrink-0 text-xs", unread ? "font-semibold text-accent" : "text-fg-muted")}>{rowTime(message.createdAt, now)}</span>
+					</div>
+					<div className="flex items-center gap-2">
+						<span className={cn("min-w-0 flex-1 truncate text-sm", unread ? "font-medium text-fg" : "text-fg-body")}>
+							{message.subject?.trim() || t("mobile.thread.noSubject")}
+						</span>
+						{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />}
+					</div>
+					<p className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{message.snippet}</p>
+					{!!message.labels?.length && (
+						<div className="mt-1.5 flex flex-wrap gap-1">
+							{message.labels.slice(0, 3).map((label) => (
+								<span key={label.id} className="rounded-full bg-accent-tint px-2 py-0.5 text-xs font-medium text-accent">{label.name}</span>
+							))}
+						</div>
+					)}
+				</Link>
+				<IconButton
+					aria-label={message.starred ? t("mobile.thread.unstar") : t("mobile.thread.star")}
+					aria-pressed={message.starred}
+					onClick={() => onToggleStar(message)}
+					className="-mr-2 shrink-0"
+				>
+					<Star weight={message.starred ? "fill" : undefined} className={cn("h-5 w-5 transition-transform duration-200 active:scale-125", message.starred ? "text-accent" : "text-fg-subtle")} />
+				</IconButton>
+			</div>
+		</li>
+	);
+}
