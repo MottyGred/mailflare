@@ -1,6 +1,6 @@
 {
 	"name": "adesign-mail-mobile",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"private": true,
 	"description": "ADesign Mail para Android e iOS: la app de mail.adesign.do en un contenedor nativo (Capacitor).",
 	"license": "AGPL-3.0-only",
