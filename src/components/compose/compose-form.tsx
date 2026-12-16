@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { AlertCircle, BellRing, ChevronUp, FileText, Link2, Loader2, Maximize2, Minimize2, Minus, Palette, Paperclip, Pencil, Trash2, X } from "@/components/icons";
+import { AlertCircle, BellRing, ChevronUp, Clock, FileText, Link2, Loader2, Maximize2, Minimize2, Minus, Palette, Paperclip, Pencil, Send, Trash2, X } from "@/components/icons";
 import { confirmDialog, IconButton } from "@/design-system";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
@@ -1072,17 +1072,17 @@ export function ComposeForm({
 					bodyEndContent={linkedContent}
 					toolbarStart={
 						<div className="flex items-center max-md:contents">
-							<Button type="button" variant="secondary" size="sm" onClick={dismiss} className="md:hidden max-md:h-10 max-md:px-3.5 max-md:text-[15px]">
-								{t("common.cancel")}
-							</Button>
+							{/* On a phone the header's X closes the composer, so the bar keeps its room for the tools. */}
 							<div className="flex items-center max-md:order-last max-md:ml-auto">
 								<Button
 									type="submit"
 									size="sm"
 									disabled={loading || loadingDraft || !fromAddr}
-									className="rounded-r-none px-4 max-md:h-10 max-md:px-5 max-md:text-[15px]"
+									aria-label={loading ? t("compose.preparing") : scheduledAt ? t("compose.schedule") : agentRevision !== null ? t("compose.reviewSend") : t("compose.send")}
+									className="rounded-r-none px-4 max-md:h-10 max-md:w-12 max-md:px-0"
 								>
-									{loading ? t("compose.preparing") : scheduledAt ? t("compose.schedule") : agentRevision !== null ? t("compose.reviewSend") : t("compose.send")}
+									{loading ? <Loader2 className="h-5 w-5 animate-spin md:hidden" /> : scheduledAt ? <Clock className="h-5 w-5 md:hidden" /> : <Send className="h-5 w-5 md:hidden" />}
+									<span className="max-md:hidden">{loading ? t("compose.preparing") : scheduledAt ? t("compose.schedule") : agentRevision !== null ? t("compose.reviewSend") : t("compose.send")}</span>
 								</Button>
 								<ScheduleSendMenu
 									disabled={loading || loadingDraft || !fromAddr}
