@@ -1683,6 +1683,8 @@
 	"branding.logoPreview": "Onyesho la nembo",
 	"branding.chooseLogo": "Chagua nembo",
 	"branding.removeLogo": "Ondoa nembo",
+	"branding.domainLogos": "Nembo za wateja",
+	"branding.domainLogosNote": "Kila kikoa cha mteja kinaweza kuwa na nembo yake. Watumiaji wenye anwani kwenye kikoa hicho huiona kwenye utepe wa pembeni badala ya nembo ya juu.",
 	"branding.save": "Hifadhi chapa",
 	"licenses.title": "Leseni",
 	"licenses.description": "Chagua leseni ya mara moja. Kila ununuzi unajumuisha masasisho yaliyotolewa katika mwaka wa kwanza.",

@@ -1694,6 +1694,8 @@
 	"branding.logoPreview": "Anteprima del logo",
 	"branding.chooseLogo": "Scegli logo",
 	"branding.removeLogo": "Rimuovi logo",
+	"branding.domainLogos": "Loghi dei clienti",
+	"branding.domainLogosNote": "Ogni dominio cliente può avere un proprio logo. Chi ha un indirizzo su quel dominio lo vede nella barra laterale al posto del logo sopra.",
 	"branding.save": "Salva personalizzazione",
 	"licenses.title": "Licenze",
 	"licenses.description": "Scegli una licenza una tantum. Ogni acquisto include gli aggiornamenti rilasciati nel primo anno.",

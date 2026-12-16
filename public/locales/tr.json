@@ -1632,6 +1632,8 @@
 	"branding.logoPreview": "Logo önizlemesi",
 	"branding.chooseLogo": "Logo seç",
 	"branding.removeLogo": "Logoyu kaldır",
+	"branding.domainLogos": "Müşteri logoları",
+	"branding.domainLogosNote": "Her müşteri alan adının kendi logosu olabilir. Bu alan adında adresi olan kullanıcılar yukarıdaki logo yerine onu kenar çubuğunda görür.",
 	"branding.save": "Markayı kaydet",
 	"licenses.title": "Lisanslar",
 	"licenses.description": "Tek seferlik bir lisans seçin. Her satın alma, ilk yıl içinde yayımlanan güncellemeleri içerir.",

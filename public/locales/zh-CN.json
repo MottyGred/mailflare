@@ -1672,6 +1672,8 @@
 	"branding.logoPreview": "徽标预览",
 	"branding.chooseLogo": "选择徽标",
 	"branding.removeLogo": "移除徽标",
+	"branding.domainLogos": "客户徽标",
+	"branding.domainLogosNote": "每个客户域名都可以有自己的徽标。地址属于该域名的用户会在侧边栏看到它，而不是上方的徽标。",
 	"branding.save": "保存品牌设置",
 	"licenses.title": "许可证",
 	"licenses.description": "选择一次性许可证。每次购买均包含首年发布的更新。",

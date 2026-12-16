@@ -1694,6 +1694,8 @@
 	"branding.logoPreview": "Pré-visualização do logótipo",
 	"branding.chooseLogo": "Escolher logótipo",
 	"branding.removeLogo": "Remover logótipo",
+	"branding.domainLogos": "Logótipos de clientes",
+	"branding.domainLogosNote": "Cada domínio de cliente pode ter o seu próprio logótipo. Quem tem um endereço nesse domínio vê-o na barra lateral em vez do logótipo acima.",
 	"branding.save": "Guardar marca",
 	"licenses.title": "Licenças",
 	"licenses.description": "Escolha uma licença única. Cada compra inclui as atualizações lançadas durante o primeiro ano.",

@@ -15,3 +15,20 @@ export async function saveBranding(appName: string, icon: File | null, logo: { f
 	if (!response.ok) throw new Error(data.error ?? "Unable to save branding");
 	return data;
 }
+
+export async function loadDomainLogoState(fetcher: typeof authFetch): Promise<{ hostnames: string[]; withLogo: string[] }> {
+	const [domainsResponse, logosResponse] = await Promise.all([fetcher("/api/domains"), fetcher("/api/branding/domain-logos")]);
+	const domains = domainsResponse.ok ? ((await domainsResponse.json()) as { domains?: { hostname: string }[] }).domains ?? [] : [];
+	const logos = logosResponse.ok ? ((await logosResponse.json()) as { domains?: string[] }).domains ?? [] : [];
+	return { hostnames: domains.map((domain) => domain.hostname), withLogo: logos };
+}
+
+export async function saveDomainLogo(hostname: string, logo: File | null): Promise<string[]> {
+	const form = new FormData();
+	form.set("domain", hostname);
+	if (logo) form.set("logo", logo, logo.name);
+	const response = await authFetch("/api/branding/domain-logos", { method: "PUT", body: form });
+	const data = (await response.json()) as { domains?: string[]; error?: string };
+	if (!response.ok) throw new Error(data.error ?? "Unable to save the logo");
+	return data.domains ?? [];
+}

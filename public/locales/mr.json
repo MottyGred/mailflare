@@ -1681,6 +1681,8 @@
 	"branding.logoPreview": "लोगो पूर्वावलोकन",
 	"branding.chooseLogo": "लोगो निवडा",
 	"branding.removeLogo": "लोगो काढा",
+	"branding.domainLogos": "क्लायंट लोगो",
+	"branding.domainLogosNote": "प्रत्येक क्लायंट डोमेनचा स्वतःचा लोगो असू शकतो. त्या डोमेनचा पत्ता असलेले वापरकर्ते वरील लोगोऐवजी साइडबारमध्ये तो पाहतात.",
 	"branding.save": "ब्रँडिंग जतन करा",
 	"licenses.title": "परवाने",
 	"licenses.description": "एकरकमी परवाना निवडा. प्रत्येक खरेदीत पहिल्या वर्षात प्रसिद्ध होणारी अद्यतने समाविष्ट आहेत.",

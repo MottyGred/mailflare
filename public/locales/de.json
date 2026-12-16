@@ -1683,6 +1683,8 @@
 	"branding.logoPreview": "Logo-Vorschau",
 	"branding.chooseLogo": "Logo auswählen",
 	"branding.removeLogo": "Logo entfernen",
+	"branding.domainLogos": "Kundenlogos",
+	"branding.domainLogosNote": "Jede Kundendomain kann ein eigenes Logo haben. Nutzer mit einer Adresse dieser Domain sehen es in der Seitenleiste statt des Logos oben.",
 	"branding.save": "Branding speichern",
 	"licenses.title": "Lizenzen",
 	"licenses.description": "Wählen Sie eine einmalige Lizenz. Jeder Kauf enthält die im ersten Jahr veröffentlichten Updates.",

@@ -1672,6 +1672,8 @@
 	"branding.logoPreview": "Pratinjau logo",
 	"branding.chooseLogo": "Pilih logo",
 	"branding.removeLogo": "Hapus logo",
+	"branding.domainLogos": "Logo klien",
+	"branding.domainLogosNote": "Setiap domain klien bisa punya logo sendiri. Pengguna dengan alamat di domain itu melihatnya di bilah samping, menggantikan logo di atas.",
 	"branding.save": "Simpan branding",
 	"licenses.title": "Lisensi",
 	"licenses.description": "Pilih lisensi sekali bayar. Setiap pembelian mencakup pembaruan yang dirilis selama tahun pertama.",

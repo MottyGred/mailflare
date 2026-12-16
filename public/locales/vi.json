@@ -1672,6 +1672,8 @@
 	"branding.logoPreview": "Xem trước logo",
 	"branding.chooseLogo": "Chọn logo",
 	"branding.removeLogo": "Gỡ logo",
+	"branding.domainLogos": "Logo khách hàng",
+	"branding.domainLogosNote": "Mỗi tên miền khách hàng có thể có logo riêng. Người dùng có địa chỉ thuộc tên miền đó sẽ thấy logo này ở thanh bên thay cho logo phía trên.",
 	"branding.save": "Lưu thương hiệu",
 	"licenses.title": "Giấy phép",
 	"licenses.description": "Chọn một giấy phép trả một lần. Mỗi lần mua bao gồm các bản cập nhật phát hành trong năm đầu tiên.",

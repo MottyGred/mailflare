@@ -1681,6 +1681,8 @@
 	"branding.logoPreview": "لوگو کا پیش منظر",
 	"branding.chooseLogo": "لوگو منتخب کریں",
 	"branding.removeLogo": "لوگو ہٹائیں",
+	"branding.domainLogos": "کلائنٹ لوگو",
+	"branding.domainLogosNote": "ہر کلائنٹ ڈومین کا اپنا لوگو ہو سکتا ہے۔ اس ڈومین کے پتے والے صارفین اسے اوپر والے لوگو کی جگہ سائیڈ بار میں دیکھتے ہیں۔",
 	"branding.save": "برانڈنگ محفوظ کریں",
 	"licenses.title": "لائسنسز",
 	"licenses.description": "یکمشت لائسنس منتخب کریں۔ ہر خریداری میں پہلے سال کے دوران جاری ہونے والی اپ ڈیٹس شامل ہیں۔",

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BRANDING_ICON_ACCEPT, BRANDING_LOGO_ACCEPT, saveBranding } from "./utils";
+import { DomainLogos } from "./domain-logos";
 
 export default function BrandingPage() {
 	const { t } = useLanguage();
@@ -150,6 +151,7 @@ export default function BrandingPage() {
 					</form>
 				</CardContent>
 			</Card>
+			<DomainLogos />
 		</div>
 	);
 }

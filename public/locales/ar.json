@@ -1727,6 +1727,8 @@
 	"branding.logoPreview": "معاينة الشعار",
 	"branding.chooseLogo": "اختيار شعار",
 	"branding.removeLogo": "إزالة الشعار",
+	"branding.domainLogos": "شعارات العملاء",
+	"branding.domainLogosNote": "يمكن أن يكون لكل نطاق عميل شعاره الخاص. يراه المستخدمون الذين عناوينهم على ذلك النطاق في الشريط الجانبي بدلًا من الشعار أعلاه.",
 	"branding.save": "حفظ العلامة التجارية",
 	"licenses.title": "التراخيص",
 	"licenses.description": "اختر ترخيصًا لمرة واحدة. يشمل كل شراء التحديثات الصادرة خلال السنة الأولى.",

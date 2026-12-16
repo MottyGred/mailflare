@@ -1682,6 +1682,8 @@
 	"branding.logoPreview": "Pratonton logo",
 	"branding.chooseLogo": "Pilih logo",
 	"branding.removeLogo": "Buang logo",
+	"branding.domainLogos": "Logo pelanggan",
+	"branding.domainLogosNote": "Setiap domain pelanggan boleh mempunyai logo sendiri. Pengguna yang alamatnya pada domain itu melihatnya di bar sisi menggantikan logo di atas.",
 	"branding.save": "Simpan penjenamaan",
 	"licenses.title": "Lesen",
 	"licenses.description": "Pilih lesen sekali bayar. Setiap pembelian termasuk kemas kini yang dikeluarkan dalam tahun pertama.",

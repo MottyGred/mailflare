@@ -1694,6 +1694,8 @@
 	"branding.logoPreview": "Vista previa del logo",
 	"branding.chooseLogo": "Elegir logo",
 	"branding.removeLogo": "Quitar logo",
+	"branding.domainLogos": "Logos de clientes",
+	"branding.domainLogosNote": "Cada dominio de cliente puede tener su propio logo. Quien tenga una dirección de ese dominio lo verá en la barra lateral en lugar del logo de arriba.",
 	"branding.save": "Guardar marca",
 	"licenses.title": "Licencias",
 	"licenses.description": "Elige una licencia de pago único. Cada compra incluye las actualizaciones publicadas durante el primer año.",

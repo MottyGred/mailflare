@@ -1683,6 +1683,8 @@
 	"branding.logoPreview": "Logovoorbeeld",
 	"branding.chooseLogo": "Logo kiezen",
 	"branding.removeLogo": "Logo verwijderen",
+	"branding.domainLogos": "Klantlogo's",
+	"branding.domainLogosNote": "Elk klantdomein kan een eigen logo hebben. Gebruikers met een adres op dat domein zien het in de zijbalk in plaats van het logo hierboven.",
 	"branding.save": "Huisstijl opslaan",
 	"licenses.title": "Licenties",
 	"licenses.description": "Kies een eenmalige licentie. Elke aankoop bevat de updates die in het eerste jaar worden uitgebracht.",

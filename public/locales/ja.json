@@ -1672,6 +1672,8 @@
 	"branding.logoPreview": "ロゴのプレビュー",
 	"branding.chooseLogo": "ロゴを選択",
 	"branding.removeLogo": "ロゴを削除",
+	"branding.domainLogos": "クライアントのロゴ",
+	"branding.domainLogosNote": "クライアントのドメインごとにロゴを設定できます。そのドメインのアドレスを持つユーザーには、上のロゴの代わりにサイドバーに表示されます。",
 	"branding.save": "ブランディングを保存",
 	"licenses.title": "ライセンス",
 	"licenses.description": "買い切りライセンスを選択してください。各購入には、最初の 1 年間にリリースされるアップデートが含まれます。",

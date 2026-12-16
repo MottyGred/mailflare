@@ -1705,6 +1705,8 @@
 	"branding.logoPreview": "Podgląd logo",
 	"branding.chooseLogo": "Wybierz logo",
 	"branding.removeLogo": "Usuń logo",
+	"branding.domainLogos": "Logo klientów",
+	"branding.domainLogosNote": "Każda domena klienta może mieć własne logo. Użytkownicy z adresem w tej domenie widzą je na pasku bocznym zamiast logo powyżej.",
 	"branding.save": "Zapisz branding",
 	"licenses.title": "Licencje",
 	"licenses.description": "Wybierz licencję jednorazową. Każdy zakup obejmuje aktualizacje wydane w pierwszym roku.",

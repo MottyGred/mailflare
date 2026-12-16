@@ -1683,6 +1683,8 @@
 	"branding.logoPreview": "લોગો પૂર્વાવલોકન",
 	"branding.chooseLogo": "લોગો પસંદ કરો",
 	"branding.removeLogo": "લોગો દૂર કરો",
+	"branding.domainLogos": "ક્લાયન્ટ લોગો",
+	"branding.domainLogosNote": "દરેક ક્લાયન્ટ ડોમેનનો પોતાનો લોગો હોઈ શકે છે. તે ડોમેનના સરનામાં ધરાવતા વપરાશકર્તાઓ ઉપરના લોગોને બદલે સાઇડબારમાં તે જુએ છે.",
 	"branding.save": "બ્રાન્ડિંગ સાચવો",
 	"licenses.title": "લાઇસન્સ",
 	"licenses.description": "એક-વારનું લાઇસન્સ પસંદ કરો. દરેક ખરીદીમાં પહેલા વર્ષ દરમિયાન બહાર પડેલા અપડેટ સામેલ છે.",
