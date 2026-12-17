@@ -30,7 +30,7 @@ function rowTime(createdAt: string, now: Date): string {
  * Swiping right past the line asks where to move it; swiping left archives
  * it, or puts it back in the inbox (`swipeLeft` says which).
  */
-export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive" }: {
+export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false }: {
 	message: Message;
 	now: Date;
 	index?: number;
@@ -38,6 +38,10 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	onSwipeRight?: (message: Message) => void;
 	onSwipeLeft?: (message: Message) => void;
 	swipeLeft?: "archive" | "inbox" | null;
+	/** Desktop view: opens the conversation beside the list instead of going to its page. */
+	onOpen?: (message: Message) => void;
+	/** Desktop view: this conversation is the one open beside the list. */
+	selected?: boolean;
 }) {
 	const { t } = useLanguage();
 	const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
@@ -100,7 +104,7 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				</div>
 			)}
 			<div
-				className={cn("relative flex touch-pan-y items-start gap-3 bg-surface px-4 py-3 select-none", dx === 0 && "transition-transform duration-200")}
+				className={cn("relative flex touch-pan-y items-start gap-3 px-4 py-3 select-none", selected ? "bg-accent-tint" : "bg-surface", onOpen && !selected && "hover:bg-surface-subtle", dx === 0 && "transition-transform duration-200")}
 				style={dx ? { transform: `translateX(${leaving ? -400 : dx}px)` } : undefined}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
@@ -111,7 +115,14 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				<Link
 					href={`/m/mail/${message.id}`}
 					className="min-w-0 flex-1 focus:outline-none"
-					onClick={(event) => { if (moved.current) event.preventDefault(); }}
+					aria-current={selected ? "true" : undefined}
+					onClick={(event) => {
+						if (moved.current) return event.preventDefault();
+						if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+							event.preventDefault();
+							onOpen(message);
+						}
+					}}
 					draggable={false}
 				>
 					<div className="flex items-baseline gap-2">

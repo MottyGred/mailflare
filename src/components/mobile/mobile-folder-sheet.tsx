@@ -39,17 +39,19 @@ export const SYSTEM_BOX_LABEL = {
 /** Where a conversation can be moved to besides the user's folders. */
 const MOVE_TARGETS: Array<"inbox" | "archived" | "spam" | "trash"> = ["inbox", "archived", "spam", "trash"];
 
-function folderBox(folder: MobileFolder): MobileBox {
+export function folderBox(folder: MobileFolder): MobileBox {
 	return { kind: "folder", id: folder.id, name: folder.name, color: folder.color };
 }
 
-function Row({ icon: Icon, iconColor, label, count, selected, onClick }: {
+export function FolderRow({ icon: Icon, iconColor, label, count, selected, onClick, dense = false }: {
 	icon: IconType;
 	iconColor?: string;
 	label: string;
 	count?: number;
 	selected?: boolean;
 	onClick: () => void;
+	/** Desktop sidebar: shorter rows in body-size text. */
+	dense?: boolean;
 }) {
 	return (
 		<li>
@@ -57,7 +59,7 @@ function Row({ icon: Icon, iconColor, label, count, selected, onClick }: {
 				variant="ghost"
 				aria-pressed={selected}
 				onClick={onClick}
-				className={cn("h-12 w-full justify-start gap-3 rounded-xl px-3 text-left text-base font-normal", selected ? "bg-accent-tint text-accent hover:bg-accent-selected" : "text-fg hover:bg-surface-muted")}
+				className={cn("w-full justify-start gap-3 rounded-xl px-3 text-left font-normal", dense ? "h-10 text-sm" : "h-12 text-base", selected ? "bg-accent-tint text-accent hover:bg-accent-selected" : "text-fg hover:bg-surface-muted")}
 			>
 				<Icon className={cn("h-5 w-5 shrink-0", !iconColor && (selected ? "text-accent" : "text-fg-muted"))} weight={iconColor ? "fill" : undefined} style={iconColor ? { color: iconColor } : undefined} />
 				<span className="min-w-0 flex-1 truncate">{label}</span>
@@ -68,7 +70,7 @@ function Row({ icon: Icon, iconColor, label, count, selected, onClick }: {
 }
 
 /** Name and colour for a new folder, inline in the sheet. */
-function NewFolderForm({ onCreated, onCancel }: { onCreated: (folder: MobileFolder) => void; onCancel: () => void }) {
+export function NewFolderForm({ onCreated, onCancel }: { onCreated: (folder: MobileFolder) => void; onCancel: () => void }) {
 	const { t } = useLanguage();
 	const client = useQueryClient();
 	const { selectedMailbox } = useSelectedMailbox();
@@ -175,7 +177,7 @@ export function MobileFolderSheet({ open, onOpenChange, mode, current, onPick }:
 				<ul className="space-y-0.5 px-3 pt-2">
 					{systemBoxes.map((id) => {
 						const box: MobileBox = { kind: "system", id };
-						return <Row key={id} icon={SYSTEM_BOX_ICON[id]} label={t(SYSTEM_BOX_LABEL[id])} count={mode === "browse" ? countFor(id) : 0} selected={mode === "browse" && !!current && sameBox(current, box)} onClick={() => pick(box)} />;
+						return <FolderRow key={id} icon={SYSTEM_BOX_ICON[id]} label={t(SYSTEM_BOX_LABEL[id])} count={mode === "browse" ? countFor(id) : 0} selected={mode === "browse" && !!current && sameBox(current, box)} onClick={() => pick(box)} />;
 					})}
 				</ul>
 
@@ -190,7 +192,7 @@ export function MobileFolderSheet({ open, onOpenChange, mode, current, onPick }:
 							{folders.data?.map((folder) => {
 								const box = folderBox(folder);
 								return (
-									<Row
+									<FolderRow
 										key={folder.id}
 										icon={Folder}
 										iconColor={folder.color}

@@ -33,7 +33,12 @@ function Initial({ name, size = "md", tone = "soft" }: { name: string; size?: "m
  * accounts: who is signed in, its mailboxes, one tap to another signed-in
  * account, adding one, settings, the full web version and signing out.
  */
-export function MobileAccountMenu() {
+export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
+	/** Where the view starts over after a switch or sign-out, and where settings open over: the phone view by default. */
+	home?: string;
+	/** Desktop sidebar: the account as a row with name and address instead of a circle. */
+	trigger?: "circle" | "row";
+} = {}) {
 	const { t } = useLanguage();
 	const router = useRouter();
 	const client = useQueryClient();
@@ -71,12 +76,12 @@ export function MobileAccountMenu() {
 			setError(t("mobile.accounts.switchFailed"));
 			return;
 		}
-		startOver("/m");
+		startOver(home);
 	}
 
 	async function signOut() {
 		const switched = await logoutClientSession();
-		startOver(switched ? "/m" : "/login");
+		startOver(switched ? home : "/login");
 	}
 
 	function go(path: string) {
@@ -95,6 +100,21 @@ export function MobileAccountMenu() {
 
 	return (
 		<>
+			{trigger === "row" ? (
+				<Button variant="ghost" aria-label={t("mobile.accounts.title")} onClick={() => setOpen(true)} className="h-auto w-full justify-start gap-3 rounded-xl px-2 py-2 text-left font-normal hover:bg-surface-muted">
+					<span className="relative">
+						<Initial name={userName || "A"} tone="strong" />
+						{others.length > 0 && (
+							<span className="absolute -right-1 -bottom-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-accent-selected px-1 text-xs font-semibold text-accent">+{others.length}</span>
+						)}
+					</span>
+					<span className="min-w-0 flex-1">
+						<span className="block truncate text-sm font-semibold text-fg">{userName}</span>
+						<span className="block truncate text-xs text-fg-muted">{user?.email}</span>
+					</span>
+					<ChevronRight className="h-4 w-4 shrink-0 text-fg-muted" />
+				</Button>
+			) : (
 			<IconButton aria-label={t("mobile.accounts.title")} onClick={() => setOpen(true)} className="relative p-0">
 				<span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-fill">{getAccountInitial(userName || "A")}</span>
 				{others.length > 0 && (
@@ -103,6 +123,7 @@ export function MobileAccountMenu() {
 					</span>
 				)}
 			</IconButton>
+			)}
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent className="max-w-md gap-0 p-0">
 					<DialogHeader className="px-5 pt-5 pb-3">
@@ -189,7 +210,7 @@ export function MobileAccountMenu() {
 					</section>
 
 					<section className="grid grid-cols-3 gap-1 border-t border-line-subtle p-2">
-						<Button variant="ghost" onClick={() => go("/m?settings=appearance")} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
+						<Button variant="ghost" onClick={() => go(`${home}?settings=appearance`)} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
 							<Settings className="h-5 w-5" />{t("mobile.account.settings")}
 						</Button>
 						<Button variant="ghost" onClick={openClassic} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">

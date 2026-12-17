@@ -80,25 +80,38 @@ function ForgetOnAccountChange() {
 	return null;
 }
 
-/** The phone view's frame: signed-in only, the screen above and Mail / Search / Calendar below. */
-export function MobileShell({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * Everything a signed-in mail view needs around its screens: the account and
+ * mailbox, the composer, settings opened by ?settings= and notices. The phone
+ * view (/m) and the desktop view (/escritorio) both sit in it.
+ */
+export function MailViewFrame({ children }: { children: ReactNode }) {
 	return (
 		<AuthGuard>
 			<SidebarProvider mobileOverlay>
 				<MailboxProvider>
 					<ComposeProvider>
-						<div className={cn("flex h-dvh flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] text-fg", className)}>
-							<main id="main-content" className="flex min-h-0 flex-1 flex-col">{children}</main>
-							<BottomNav />
-						</div>
+						{children}
 						<ForgetOnAccountChange />
 						<FloatingComposer />
-						{/* Opened by ?settings=, so settings show over the phone view instead of leaving it. */}
+						{/* Opened by ?settings=, so settings show over the view instead of leaving it. */}
 						<Suspense fallback={null}><SettingsModal hideButton /></Suspense>
 						<AppToaster />
 					</ComposeProvider>
 				</MailboxProvider>
 			</SidebarProvider>
 		</AuthGuard>
+	);
+}
+
+/** The phone view's frame: signed-in only, the screen above and Mail / Search / Calendar below. */
+export function MobileShell({ children, className }: { children: ReactNode; className?: string }) {
+	return (
+		<MailViewFrame>
+			<div className={cn("flex h-dvh flex-col overflow-hidden bg-canvas pt-[env(safe-area-inset-top)] text-fg", className)}>
+				<main id="main-content" className="flex min-h-0 flex-1 flex-col">{children}</main>
+				<BottomNav />
+			</div>
+		</MailViewFrame>
 	);
 }

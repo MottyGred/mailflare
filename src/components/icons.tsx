@@ -46,6 +46,7 @@ import {
 	CopyIcon,
 	CurrencyCircleDollarIcon,
 	DatabaseIcon,
+	DesktopIcon,
 	DeviceMobileIcon,
 	PhoneIcon,
 	DotsNineIcon,
@@ -314,6 +315,7 @@ export const ShieldCheck = createIcon(ShieldCheckIcon, "ShieldCheck");
 export const ShieldOff = createIcon(ShieldSlashIcon, "ShieldOff");
 export const Phone = createIcon(PhoneIcon, "Phone");
 export const Smartphone = createIcon(DeviceMobileIcon, "Smartphone");
+export const Monitor = createIcon(DesktopIcon, "Monitor");
 export const Sparkles = createIcon(SparkleIcon, "Sparkles");
 export const Square = createIcon(SquareIcon, "Square");
 export const Star = createIcon(StarIcon, "Star");

@@ -7,21 +7,29 @@ import type { AuthSessionChangedDetail } from "@/lib/auth/client-types";
 import { NATIVE_PUSH_TOKEN_KEY, nativeRuntime, notificationTarget } from "./native-app-bridge-utils";
 import { prefersClassicView } from "./mobile/mobile-redirect";
 import { mobilePathFor } from "./mobile/mobile-utils";
+import { installedPathFor } from "./desktop/desktop-utils";
+import { isInstalledApp } from "./desktop/use-install-prompt";
 
 /**
  * Runs only inside the ADesign Mail app (mobile/): asks for notification
  * permission, hands the phone's push token to the server for the signed-in
  * account, drops it on sign-out, and opens the message a notification names.
  * In the app the inbox and messages open in the phone view (/m) unless the
- * person chose the full web version for this session. In a browser it does nothing.
+ * person chose the full web version for this session. The installed web app
+ * (a PWA in its own window on a computer) opens the desktop view when the window
+ * is wide and the phone view when it is narrow. In a browser tab it does nothing.
  */
 export function NativeAppBridge() {
 	const router = useRouter();
 	const pathname = usePathname();
 
 	useEffect(() => {
-		if (!nativeRuntime() || prefersClassicView()) return;
-		const target = mobilePathFor(pathname, window.location.search);
+		if (prefersClassicView()) return;
+		const target = nativeRuntime()
+			? mobilePathFor(pathname, window.location.search)
+			: isInstalledApp()
+				? installedPathFor(pathname, window.location.search, window.innerWidth)
+				: null;
 		if (target) router.replace(target);
 	}, [pathname, router]);
 
