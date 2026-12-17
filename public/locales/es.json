@@ -3640,5 +3640,6 @@
 	"autoSort.done": "Listo. Revisados {scanned}: {spam} a spam, {promotions} a Promociones, {social} a Redes sociales, {notifications} a Notificaciones.",
 	"autoSort.loadFailed": "No se pudo cargar la clasificación automática.",
 	"autoSort.saveFailed": "No se pudo guardar la clasificación automática.",
-	"autoSort.runFailed": "El ordenado se detuvo. Inténtalo de nuevo para continuar."
+	"autoSort.runFailed": "El ordenado se detuvo. Inténtalo de nuevo para continuar.",
+	"mobile.account.admin": "Administración"
 }
