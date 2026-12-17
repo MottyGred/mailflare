@@ -43,7 +43,7 @@ export function folderBox(folder: MobileFolder): MobileBox {
 	return { kind: "folder", id: folder.id, name: folder.name, color: folder.color };
 }
 
-export function FolderRow({ icon: Icon, iconColor, label, count, selected, onClick, dense = false }: {
+export function FolderRow({ icon: Icon, iconColor, label, count, selected, onClick, dense = false, onContextMenu }: {
 	icon: IconType;
 	iconColor?: string;
 	label: string;
@@ -52,6 +52,8 @@ export function FolderRow({ icon: Icon, iconColor, label, count, selected, onCli
 	onClick: () => void;
 	/** Desktop sidebar: shorter rows in body-size text. */
 	dense?: boolean;
+	/** Desktop sidebar: right-click opens the box's menu. */
+	onContextMenu?: (event: React.MouseEvent) => void;
 }) {
 	return (
 		<li>
@@ -59,6 +61,7 @@ export function FolderRow({ icon: Icon, iconColor, label, count, selected, onCli
 				variant="ghost"
 				aria-pressed={selected}
 				onClick={onClick}
+				onContextMenu={onContextMenu}
 				className={cn("w-full justify-start gap-3 rounded-xl px-3 text-left font-normal", dense ? "h-10 text-sm" : "h-12 text-base", selected ? "bg-accent-tint text-accent hover:bg-accent-selected" : "text-fg hover:bg-surface-muted")}
 			>
 				<Icon className={cn("h-5 w-5 shrink-0", !iconColor && (selected ? "text-accent" : "text-fg-muted"))} weight={iconColor ? "fill" : undefined} style={iconColor ? { color: iconColor } : undefined} />

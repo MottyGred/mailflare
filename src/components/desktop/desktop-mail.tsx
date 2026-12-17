@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCompose } from "@/components/compose/compose-context";
-import { CalendarDays, Download, ExternalLink, Folder, FolderPlus, Inbox, Mail, MailPlus, RefreshCw, Search, Settings, X } from "@/components/icons";
+import { Archive, CalendarDays, Download, ExternalLink, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -15,12 +15,13 @@ import { CLASSIC_VIEW_KEY } from "@/components/mobile/mobile-redirect";
 import { MobileThread } from "@/components/mobile/mobile-thread";
 import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
 import { useMobileActions } from "@/components/mobile/use-mobile-actions";
-import { useMobileCounts, useMobileFolders, useMobileMessages } from "@/components/mobile/use-mobile-data";
-import { Button, EmptyState, IconButton, Input, Spinner } from "@/design-system";
+import { postJson, useMobileCounts, useMobileFolders, useMobileMessages, useRefreshMail } from "@/components/mobile/use-mobile-data";
+import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, IconButton, Input, Spinner, Tooltip } from "@/design-system";
 import type { Message } from "@/hooks/types";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
-import { desktopHref, desktopMessageId } from "./desktop-utils";
+import { desktopHref, desktopMessageId, rangeBetween } from "./desktop-utils";
+import { markBoxRead } from "./mark-box-read";
 import { useInstallPrompt } from "./use-install-prompt";
 
 const GROUP_LABEL = {
@@ -58,6 +59,28 @@ function Sidebar({ section, box, onSection, onBox }: {
 	const folders = useMobileFolders();
 	const [creating, setCreating] = useState(false);
 	const installPrompt = useInstallPrompt();
+	const refresh = useRefreshMail();
+	const { showNotice } = useCompose();
+	// Right-click menu on a box: where it opens and which box it is for.
+	const [menu, setMenu] = useState<{ box: MobileBox; label: string; x: number; y: number } | null>(null);
+	const [marking, setMarking] = useState(false);
+
+	function openMenu(target: MobileBox, label: string) {
+		return (event: React.MouseEvent) => {
+			event.preventDefault();
+			setMenu({ box: target, label, x: event.clientX, y: event.clientY });
+		};
+	}
+
+	async function markAllRead(target: MobileBox, label: string) {
+		if (!selectedMailbox) return;
+		setMarking(true);
+		const count = await markBoxRead(target, selectedMailbox.id);
+		setMarking(false);
+		if (count === null) return showNotice(t("mobile.thread.actionFailed"), { tone: "error" });
+		showNotice(count ? t("desktop.folders.markedRead", { count, name: label }) : t("desktop.folders.nothingUnread", { name: label }), { tone: "success" });
+		refresh();
+	}
 
 	const countFor = (id: MobileSystemBox) => {
 		if (!counts?.folders) return 0;
@@ -102,6 +125,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 								count={countFor(id)}
 								selected={section === "mail" && sameBox(box, target)}
 								onClick={() => onBox(target)}
+								onContextMenu={id === "drafts" || id === "sent" ? undefined : openMenu(target, t(SYSTEM_BOX_LABEL[id]))}
 							/>
 						);
 					})}
@@ -127,6 +151,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 									count={counts?.customFolders?.[folder.id]?.unread}
 									selected={section === "mail" && sameBox(box, target)}
 									onClick={() => onBox(target)}
+									onContextMenu={openMenu(target, folder.name)}
 								/>
 							);
 						})}
@@ -143,6 +168,23 @@ function Sidebar({ section, box, onSection, onBox }: {
 					)}
 				</div>
 			</nav>
+
+			<DropdownMenu open={!!menu} onOpenChange={(open) => { if (!open) setMenu(null); }}>
+				<DropdownMenuTrigger asChild>
+					{/* Zero-size anchor at the pointer, so the menu opens where the right-click was. */}
+					<span aria-hidden className="pointer-events-none fixed h-0 w-0" style={menu ? { left: menu.x, top: menu.y } : undefined} />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="start" className="min-w-56">
+					<DropdownMenuItem disabled={marking || !menu} onSelect={() => { if (menu) void markAllRead(menu.box, menu.label); }}>
+						<MailCheck className="h-4 w-4" />
+						{t("desktop.folders.markAllRead")}
+					</DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => { if (menu) onBox(menu.box); }}>
+						<Folder className="h-4 w-4" />
+						{t("desktop.folders.open")}
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+			</DropdownMenu>
 
 			<div className="space-y-1 border-t border-line-subtle p-2">
 				{installPrompt.available && !installPrompt.installed && (
@@ -184,9 +226,16 @@ function MessageList({ box, selectedId, onOpen }: {
 	const searching = query.trim().length > 0;
 	const view = searching ? "search" : promotionsOn && isInbox ? tab : "inbox";
 	const list = useMobileMessages({ view, box, unreadOnly, query: searching ? query.trim() : undefined });
-	const { toggleStar, archiveRow, restoreRow, moveRow } = useMobileActions();
+	const { toggleStar, archiveRow, restoreRow, moveRow, move } = useMobileActions();
+	const refresh = useRefreshMail();
+	const { showNotice } = useCompose();
 	const swipeLeft = leftSwipeAction(box);
 	const [moving, setMoving] = useState<Message | null>(null);
+	// Rows picked for a bulk action, by row id, and the last one picked (Shift-click ranges start there).
+	const [picked, setPicked] = useState<Set<string>>(() => new Set());
+	const [anchor, setAnchor] = useState<string | null>(null);
+	const [movingPicked, setMovingPicked] = useState(false);
+	const [bulkBusy, setBulkBusy] = useState(false);
 	const [now, setNow] = useState(() => new Date());
 	const scroller = useRef<HTMLDivElement>(null);
 	const sentinel = useRef<HTMLDivElement>(null);
@@ -201,6 +250,68 @@ function MessageList({ box, selectedId, onOpen }: {
 		? t("desktop.search.results")
 		: view === "promotions" ? t("mobile.inbox.other") : box.kind === "folder" ? box.name : isInbox ? t("mobile.inbox.title") : t(SYSTEM_BOX_LABEL[box.id]);
 	const BoxIcon = box.kind === "folder" ? Folder : SYSTEM_BOX_ICON[box.id];
+
+	const order = useMemo(() => list.messages.map((message) => message.id), [list.messages]);
+	const pickedRows = list.messages.filter((message) => picked.has(message.id));
+	const pickedIds = pickedRows.flatMap((message) => (message.threadMessageIds?.length ? message.threadMessageIds : [message.id]));
+	const allPicked = order.length > 0 && pickedRows.length === order.length;
+	const selecting = pickedRows.length > 0;
+
+	function pick(message: Message, range: boolean) {
+		setPicked((current) => {
+			const next = new Set(current);
+			if (range) {
+				for (const id of rangeBetween(order, anchor, message.id)) next.add(id);
+			} else if (next.has(message.id)) next.delete(message.id);
+			else next.add(message.id);
+			return next;
+		});
+		setAnchor(message.id);
+	}
+
+	function clearPicked() {
+		setPicked(new Set());
+		setAnchor(null);
+	}
+
+	async function markPicked(read: boolean) {
+		if (!pickedIds.length) return;
+		setBulkBusy(true);
+		const ok = await postJson("/api/messages/bulk", { messageIds: pickedIds, action: read ? "read" : "unread" });
+		setBulkBusy(false);
+		if (!ok) return showNotice(t("mobile.thread.actionFailed"), { tone: "error" });
+		clearPicked();
+		refresh();
+	}
+
+	async function movePicked(target: MobileBox | "trash" | "archive") {
+		if (!pickedIds.length) return;
+		setBulkBusy(true);
+		const ids = pickedIds;
+		const ok = target === "trash" || target === "archive"
+			? await move(ids, target)
+			: target.kind === "folder"
+				? await move(ids, "folder", { folder: { id: target.id, name: target.name } })
+				: target.id === "archived" ? await move(ids, "archive")
+					: target.id === "spam" || target.id === "trash" ? await move(ids, target.id)
+						: await move(ids, "inbox", { undo: null });
+		setBulkBusy(false);
+		if (ok) clearPicked();
+	}
+
+	// Escape drops the picks.
+	useEffect(() => {
+		function onKey(event: KeyboardEvent) {
+			const target = event.target as HTMLElement | null;
+			if (target?.closest("input, textarea, [contenteditable=true], [role=dialog]")) return;
+			if (event.key === "Escape" && picked.size) {
+				event.preventDefault();
+				clearPicked();
+			}
+		}
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	});
 
 	const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
 	useEffect(() => {
@@ -249,7 +360,23 @@ function MessageList({ box, selectedId, onOpen }: {
 						<RefreshCw className={cn("h-5 w-5", list.isRefetching && "animate-spin")} />
 					</IconButton>
 				</div>
-				{!searching && (
+				{selecting ? (
+					<div role="toolbar" aria-label={t("desktop.select.toolbar")} className="mobile-pop mt-2 flex items-center gap-0.5 rounded-2xl bg-accent-tint p-1 pl-3">
+						<Checkbox
+							checked={allPicked}
+							aria-label={t(allPicked ? "desktop.select.none" : "desktop.select.all")}
+							onChange={() => (allPicked ? clearPicked() : setPicked(new Set(order)))}
+							className="h-5 w-5 cursor-pointer accent-primary"
+						/>
+						<span className="min-w-0 flex-1 truncate pl-1 text-sm font-semibold text-accent">{t("desktop.select.count", { count: pickedRows.length })}</span>
+						<Tooltip label={t("desktop.select.read")}><IconButton className="h-8 w-8" aria-label={t("desktop.select.read")} disabled={bulkBusy} onClick={() => void markPicked(true)}><MailOpen className="h-5 w-5" /></IconButton></Tooltip>
+						<Tooltip label={t("desktop.select.unread")}><IconButton className="h-8 w-8" aria-label={t("desktop.select.unread")} disabled={bulkBusy} onClick={() => void markPicked(false)}><Mail className="h-5 w-5" /></IconButton></Tooltip>
+						<Tooltip label={t("mobile.thread.archive")}><IconButton className="h-8 w-8" aria-label={t("mobile.thread.archive")} disabled={bulkBusy} onClick={() => void movePicked("archive")}><Archive className="h-5 w-5" /></IconButton></Tooltip>
+						<Tooltip label={t("mobile.folders.move")}><IconButton className="h-8 w-8" aria-label={t("mobile.folders.move")} disabled={bulkBusy} onClick={() => setMovingPicked(true)}><FolderInput className="h-5 w-5" /></IconButton></Tooltip>
+						<Tooltip label={t("mobile.thread.trash")}><IconButton className="h-8 w-8" aria-label={t("mobile.thread.trash")} disabled={bulkBusy} onClick={() => void movePicked("trash")}><Trash2 className="h-5 w-5" /></IconButton></Tooltip>
+						<Tooltip label={t("desktop.select.cancel")}><IconButton className="h-8 w-8" aria-label={t("desktop.select.cancel")} onClick={clearPicked}><X className="h-5 w-5" /></IconButton></Tooltip>
+					</div>
+				) : !searching && (
 					<div className="mt-2 flex items-center gap-2">
 						{promotionsOn && isInbox && (
 							<div role="tablist" className="flex rounded-full bg-surface-muted p-1">
@@ -309,6 +436,9 @@ function MessageList({ box, selectedId, onOpen }: {
 										index={rowIndex++}
 										onToggleStar={toggleStar}
 										onOpen={onOpen}
+										checked={picked.has(message.id)}
+										selecting={selecting}
+										onCheck={pick}
 										selected={message.id === selectedId || !!message.threadMessageIds?.includes(selectedId ?? "")}
 										onSwipeRight={setMoving}
 										swipeLeft={swipeLeft}
@@ -322,6 +452,7 @@ function MessageList({ box, selectedId, onOpen }: {
 				<div ref={sentinel} className="flex justify-center py-4">{isFetchingNextPage && <Spinner />}</div>
 			</div>
 
+			<MobileFolderSheet open={movingPicked} onOpenChange={setMovingPicked} mode="move" onPick={(target) => void movePicked(target)} />
 			<MobileFolderSheet
 				open={!!moving}
 				onOpenChange={(open) => { if (!open) setMoving(null); }}
@@ -396,7 +527,7 @@ export function DesktopMail() {
 	});
 
 	return (
-		<div className="grid h-dvh grid-cols-[232px_minmax(300px,360px)_minmax(0,1fr)] overflow-hidden bg-canvas text-fg xl:grid-cols-[256px_420px_minmax(0,1fr)]">
+		<div className="desktop-view grid h-dvh grid-cols-[232px_minmax(300px,360px)_minmax(0,1fr)] overflow-hidden bg-canvas text-fg xl:grid-cols-[256px_420px_minmax(0,1fr)]">
 			<Sidebar section={section} box={box} onSection={setSection} onBox={setBox} />
 			{section === "calendar" ? (
 				<main id="main-content" className="col-span-2 flex min-h-0 justify-center overflow-hidden bg-surface-subtle">

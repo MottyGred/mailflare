@@ -71,3 +71,13 @@ test("a wide browser tab opens the desktop view; a narrow one keeps its screen",
 	assert.equal(browserPathFor("/inbox", "", narrow), null);
 	assert.equal(browserPathFor("/escritorio", "", narrow), null);
 });
+
+test("Shift-click picks every row between the last pick and this one", async () => {
+	const { rangeBetween } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+	const order = ["a", "b", "c", "d", "e"];
+	assert.deepEqual(rangeBetween(order, "b", "d"), ["b", "c", "d"]);
+	assert.deepEqual(rangeBetween(order, "d", "a"), ["a", "b", "c", "d"]);
+	assert.deepEqual(rangeBetween(order, null, "c"), ["c"]);
+	assert.deepEqual(rangeBetween(order, "gone", "c"), ["c"]);
+	assert.deepEqual(rangeBetween(order, "a", "zz"), []);
+});

@@ -144,3 +144,25 @@ export function parseStoredBox(value: string | null): MobileBox {
 	}
 	return INBOX_BOX;
 }
+
+const NAMED_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", zwnj: "", zwj: "", shy: "", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", copy: "©", reg: "®", trade: "™", euro: "€" };
+
+/**
+ * A list preview as people read it: HTML entities some senders leave in the
+ * text (`&zwnj;`, `&nbsp;`, `&#8203;`) decoded, invisible spacer characters
+ * that newsletters pad with dropped, and runs of spaces collapsed.
+ */
+export function cleanSnippet(text: string | null | undefined): string {
+	if (!text) return "";
+	return text
+		.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+			if (code[0] === "#") {
+				const value = code[1] === "x" || code[1] === "X" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
+				return Number.isFinite(value) && value > 0 && value <= 0x10ffff ? String.fromCodePoint(value) : match;
+			}
+			return NAMED_ENTITIES[code.toLowerCase()] ?? match;
+		})
+		.replace(/[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u206a-\u206f\u3164\ufeff\uffa0]/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+}
