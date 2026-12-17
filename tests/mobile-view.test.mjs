@@ -112,3 +112,11 @@ test("each box lists with the web's filters and swipes the right way", () => {
 	assert.deepEqual(parseStoredBox("{"), { kind: "system", id: "inbox" });
 	assert.deepEqual(parseStoredBox(null), { kind: "system", id: "inbox" });
 });
+
+test("list previews decode entities and drop invisible padding", async () => {
+	const { cleanSnippet } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+	assert.equal(cleanSnippet("favoritos en Disney+. &zwnj; &zwnj;&nbsp;‌ ‌"), "favoritos en Disney+.");
+	assert.equal(cleanSnippet("Tom &amp; Jerry &#8212; &#x41;\u200b"), "Tom & Jerry — A");
+	assert.equal(cleanSnippet("&unknown; stays"), "&unknown; stays");
+	assert.equal(cleanSnippet(null), "");
+});

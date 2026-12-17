@@ -60,3 +60,12 @@ export function installedPathFor(pathname: string, search: string, width: number
 export function browserPathFor(pathname: string, search: string, width: number): string | null {
 	return width >= DESKTOP_MIN_WIDTH ? installedPathFor(pathname, search, width) : null;
 }
+
+/** The ids from `anchor` to `target` in list order, both included (Shift-click). Just `target` when the anchor is gone. */
+export function rangeBetween(order: string[], anchor: string | null, target: string): string[] {
+	const end = order.indexOf(target);
+	const start = anchor ? order.indexOf(anchor) : -1;
+	if (end < 0) return [];
+	if (start < 0) return [target];
+	return order.slice(Math.min(start, end), Math.max(start, end) + 1);
+}

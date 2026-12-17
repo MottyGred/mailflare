@@ -5,11 +5,12 @@ import { useRef, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
 import { Archive, FolderInput, Inbox, Star } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { IconButton } from "@/design-system";
+import { Checkbox, IconButton } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName } from "@/lib/email/address";
 import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/hooks/types";
+import { cleanSnippet } from "./mobile-utils";
 
 const SWIPE_COMMIT = 96;
 
@@ -30,7 +31,7 @@ function rowTime(createdAt: string, now: Date): string {
  * Swiping right past the line asks where to move it; swiping left archives
  * it, or puts it back in the inbox (`swipeLeft` says which).
  */
-export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false }: {
+export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck }: {
 	message: Message;
 	now: Date;
 	index?: number;
@@ -42,6 +43,12 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	onOpen?: (message: Message) => void;
 	/** Desktop view: this conversation is the one open beside the list. */
 	selected?: boolean;
+	/** Desktop view: picked for a bulk action. */
+	checked?: boolean;
+	/** Desktop view: some row is picked, so every row shows its checkbox. */
+	selecting?: boolean;
+	/** Desktop view: picks or drops the row; `range` when Shift was held (pick everything up to it). */
+	onCheck?: (message: Message, range: boolean) => void;
 }) {
 	const { t } = useLanguage();
 	const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
@@ -104,20 +111,39 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				</div>
 			)}
 			<div
-				className={cn("relative flex touch-pan-y items-start gap-3 px-4 py-3 select-none", selected ? "bg-accent-tint" : "bg-surface", onOpen && !selected && "hover:bg-surface-subtle", dx === 0 && "transition-transform duration-200")}
+				className={cn("relative flex touch-pan-y items-start gap-3 px-4 py-3 select-none", selected || checked ? "bg-accent-tint" : "bg-surface", onOpen && !selected && "hover:bg-surface-subtle", dx === 0 && "transition-transform duration-200")}
 				style={dx ? { transform: `translateX(${leaving ? -400 : dx}px)` } : undefined}
 				onPointerDown={onPointerDown}
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerEnd}
 				onPointerCancel={onPointerEnd}
 			>
-				<ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={name} hasManagedAvatar={message.fromContactHasAvatar} className="h-10 w-10" />
+				{onCheck ? (
+					<span className="group/check relative flex h-10 w-10 shrink-0 items-center justify-center">
+						<ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={name} hasManagedAvatar={message.fromContactHasAvatar} className={cn("h-10 w-10 transition-opacity", (checked || selecting) ? "opacity-0" : "group-hover/check:opacity-0")} />
+						<Checkbox
+							checked={checked}
+							aria-label={t("desktop.select.row", { name })}
+							onClick={(event) => { event.preventDefault(); onCheck(message, event.shiftKey); }}
+							onChange={() => undefined}
+							className={cn("absolute h-5 w-5 cursor-pointer accent-primary transition-opacity", (checked || selecting) ? "opacity-100" : "opacity-0 group-hover/check:opacity-100 focus-visible:opacity-100")}
+						/>
+					</span>
+				) : (
+					<ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={name} hasManagedAvatar={message.fromContactHasAvatar} className="h-10 w-10" />
+				)}
 				<Link
 					href={`/m/mail/${message.id}`}
 					className="min-w-0 flex-1 focus:outline-none"
 					aria-current={selected ? "true" : undefined}
 					onClick={(event) => {
 						if (moved.current) return event.preventDefault();
+						// Ctrl/Cmd-click picks the row, Shift-click picks a range, like a desktop mail app.
+						if (onCheck && (event.metaKey || event.ctrlKey || event.shiftKey)) {
+							event.preventDefault();
+							onCheck(message, event.shiftKey);
+							return;
+						}
 						if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
 							event.preventDefault();
 							onOpen(message);
@@ -138,7 +164,7 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 						</span>
 						{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />}
 					</div>
-					<p className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{message.snippet}</p>
+					<p className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{cleanSnippet(message.snippet)}</p>
 					{!!message.labels?.length && (
 						<div className="mt-1.5 flex flex-wrap gap-1">
 							{message.labels.slice(0, 3).map((label) => (
