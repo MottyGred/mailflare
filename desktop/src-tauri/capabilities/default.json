@@ -1,0 +1,14 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "maildesign",
+	"description": "What the MailDesign pages (mail.adesign.do) may ask the app for: notifications and the tray's unread count.",
+	"windows": ["main"],
+	"remote": {
+		"urls": ["https://mail.adesign.do/*"]
+	},
+	"permissions": [
+		"core:default",
+		"notification:default",
+		"allow-set-unread"
+	]
+}

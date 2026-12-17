@@ -81,3 +81,16 @@ test("Shift-click picks every row between the last pick and this one", async () 
 	assert.deepEqual(rangeBetween(order, "gone", "c"), ["c"]);
 	assert.deepEqual(rangeBetween(order, "a", "zz"), []);
 });
+
+test("mailto: links from Windows open the composer with their fields", async () => {
+	const { parseMailto } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+	assert.deepEqual(parseMailto("mailto:hola@adesign.do"), { to: ["hola@adesign.do"], cc: [], subject: "", body: "" });
+	assert.deepEqual(
+		parseMailto("MAILTO:a@x.do,b@y.do?subject=Cotizaci%C3%B3n%20web&body=Hola%0Amundo&cc=c@z.do"),
+		{ to: ["a@x.do", "b@y.do"], cc: ["c@z.do"], subject: "Cotización web", body: "Hola\nmundo" },
+	);
+	assert.deepEqual(parseMailto("mailto:?subject=Hola"), { to: [], cc: [], subject: "Hola", body: "" });
+	assert.equal(parseMailto("mailto:"), null);
+	assert.equal(parseMailto("https://x.do"), null);
+	assert.deepEqual(parseMailto("mailto:a+tag@x.do").to, ["a+tag@x.do"]);
+});
