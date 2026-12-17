@@ -16,7 +16,7 @@ import { MailboxProvider } from "@/components/mailbox-provider";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { SidebarProvider } from "@/components/sidebar-state";
 import { cn } from "@/lib/utils";
-import { useMobileUnread } from "./use-mobile-data";
+import { useAppBadgeSync, useMobileUnread } from "./use-mobile-data";
 
 const TABS = [
 	{ href: "/m", match: (path: string) => path === "/m" || path.startsWith("/m/mail"), icon: Mail, label: "mobile.nav.mail" },
@@ -63,6 +63,12 @@ function BottomNav() {
 
 let shownUserId: string | null = null;
 
+/** The app icon's unread badge follows what is read here. */
+function BadgeSync() {
+	useAppBadgeSync();
+	return null;
+}
+
 /** Lists belong to one account: a sign-in, switch or sign-out drops them, even one made on the login page. */
 function ForgetOnAccountChange() {
 	const client = useQueryClient();
@@ -93,6 +99,7 @@ export function MailViewFrame({ children }: { children: ReactNode }) {
 					<ComposeProvider>
 						{children}
 						<ForgetOnAccountChange />
+						<BadgeSync />
 						<FloatingComposer />
 						{/* Opened by ?settings=, so settings show over the view instead of leaving it. */}
 						<Suspense fallback={null}><SettingsModal hideButton /></Suspense>

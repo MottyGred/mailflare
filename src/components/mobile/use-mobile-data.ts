@@ -1,7 +1,8 @@
 "use client";
 
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
+import { setAppBadgeCount } from "@/lib/push/app-badge";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { authFetch } from "@/lib/auth/client";
 import type { Message, MessageCounts, MessageListResponse, ThreadMessage } from "@/hooks/types";
@@ -67,6 +68,28 @@ export function useMobileCounts() {
 		staleTime: 15_000,
 		refetchInterval: 60_000,
 	});
+}
+
+/**
+ * Keeps the installed app's icon badge equal to the unread mail in every
+ * inbox the account can open (what the service worker sets on new mail), so
+ * reading or marking mail here clears it, also when another mailbox is open.
+ */
+export function useAppBadgeSync(): void {
+	const { isLoading } = useSelectedMailbox();
+	const supported = typeof navigator !== "undefined" && "setAppBadge" in navigator;
+	const { data } = useQuery({
+		queryKey: ["mobile-counts", "__all__"],
+		queryFn: () => getJson<{ counts: MessageCounts }>("/api/messages/counts").then((result) => result.counts),
+		enabled: supported && !isLoading,
+		staleTime: 15_000,
+		refetchInterval: 60_000,
+		refetchOnWindowFocus: true,
+	});
+	const unread = data?.folders?.inbox?.unread;
+	useEffect(() => {
+		if (typeof unread === "number") setAppBadgeCount(unread);
+	}, [unread]);
 }
 
 export function useMobileUnread(): number {
