@@ -3661,5 +3661,6 @@
 	"autoSort.done": "Done. Checked {scanned}: {spam} to spam, {promotions} to Promotions, {social} to Social networks, {notifications} to Notifications.",
 	"autoSort.loadFailed": "Could not load automatic sorting.",
 	"autoSort.saveFailed": "Could not save automatic sorting.",
-	"autoSort.runFailed": "Sorting stopped. Try again to continue."
+	"autoSort.runFailed": "Sorting stopped. Try again to continue.",
+	"mobile.account.admin": "Admin"
 }

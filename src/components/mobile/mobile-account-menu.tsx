@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, ExternalLink, LogOut, Settings, UserPlus } from "@/components/icons";
+import { Check, ChevronRight, ExternalLink, LogOut, Settings, ShieldCheck, UserPlus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getAccountInitial, getMailboxAddress, getMailboxName } from "@/components/mailbox-selector-utils";
@@ -209,10 +209,15 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 						)}
 					</section>
 
-					<section className="grid grid-cols-3 gap-1 border-t border-line-subtle p-2">
+					<section className={cn("grid gap-1 border-t border-line-subtle p-2", user?.role === "admin" ? "grid-cols-4" : "grid-cols-3")}>
 						<Button variant="ghost" onClick={() => go(`${home}?settings=appearance`)} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
 							<Settings className="h-5 w-5" />{t("mobile.account.settings")}
 						</Button>
+						{user?.role === "admin" && (
+							<Button variant="ghost" onClick={() => go("/admin")} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">
+								<ShieldCheck className="h-5 w-5" />{t("mobile.account.admin")}
+							</Button>
+						)}
 						<Button variant="ghost" onClick={openClassic} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">
 							<ExternalLink className="h-5 w-5" />{t("mobile.account.fullVersion")}
 						</Button>
