@@ -46,6 +46,8 @@ import { buildNewMessageNotification } from "@/lib/email/inbound-notification";
 import { readHeaderMap } from "@/lib/email/provider-trace";
 import { isForwardedMarkerValid, MAILFLARE_FORWARDED_HEADER } from "@/lib/email/account-forwarding";
 import { classifyInboundCategory } from "@/lib/promotions/classify";
+import { pickAutoSortFolder } from "@/lib/auto-sort/service";
+import { isSilentAutoSort } from "@/lib/auto-sort/auto-sort-utils";
 
 export type InboundQueueMessage = {
 	from: string;
@@ -187,7 +189,6 @@ export async function processInboundMessage(
 		: destination.status;
 	// A routing rule that names a folder applies that label. The message stays in the inbox.
 	const filedLabelId = status === "spam" || status === "trash" ? null : destination.folderId;
-	const folderId = null;
 	// A contact the database cannot hold (e.g. an over-long address) must not lose the mail.
 	const contact = await upsertContactFromAddress(env, {
 		userId: decision.mailbox.userId,
@@ -205,6 +206,20 @@ export async function processInboundMessage(
 		headers: payload.headers ?? readHeaderMap(buffer),
 		contactSource: contact?.source,
 	});
+	const hasUnsubscribe = !!extractUnsubscribeUrlFromRaw(buffer) || !!extractUnsubscribeLinkFromBody(parsed.html, parsed.text);
+	// Automatic sorting files received mail that no rule claimed into Promociones, Redes sociales or Notificaciones.
+	const autoSort = status === "received" && !filedLabelId
+		? await pickAutoSortFolder(db, {
+			mailbox: { id: decision.mailbox.mailboxId, userId: decision.mailbox.userId },
+			from: fromAddr,
+			headers: payload.headers ?? readHeaderMap(buffer),
+			hasUnsubscribe,
+			category,
+			contactSource: contact?.source,
+			isReply: !!parsed.inReplyTo,
+		})
+		: null;
+	const folderId = autoSort?.folderId ?? null;
 	let threadId: string;
 	try {
 		threadId = await resolveThreadId(db, {
@@ -247,7 +262,7 @@ export async function processInboundMessage(
 			threadId,
 			inReplyTo: parsed.inReplyTo,
 			references: parsed.references.length ? parsed.references.join(" ") : null,
-			hasUnsubscribe: !!extractUnsubscribeUrlFromRaw(buffer) || !!extractUnsubscribeLinkFromBody(parsed.html, parsed.text),
+			hasUnsubscribe,
 			category,
 			senderAddress,
 			spamScore: spamAnalysis?.score ?? null,
@@ -294,7 +309,8 @@ export async function processInboundMessage(
 		console.error(`Bounce recording failed for ${messageId}`, error);
 	}
 
-	if (status === "received") {
+	// Sorted mail is machine mail (newsletters, networks, notices): it gets no auto-reply.
+	if (status === "received" && !autoSort) {
 		try {
 			await sendMailboxAutoReply(env, {
 				mailboxId: decision.mailbox.mailboxId,
@@ -329,7 +345,7 @@ export async function processInboundMessage(
 			contact,
 			subject: parsed.subject,
 			category,
-		}), { silent: isSilentPromotion(category, mode) });
+		}), { silent: isSilentPromotion(category, mode) || isSilentAutoSort(autoSort?.kind) });
 	}
 	// Spam and blocked mail carry an unauthenticated From; consumers acting on it would be fooled.
 	if (status !== "spam" && status !== "trash") {
