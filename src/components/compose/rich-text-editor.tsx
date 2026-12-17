@@ -18,6 +18,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
 import { sanitizeEmailHtml, sanitizeEditorHtml } from "@/lib/email/html";
+import { trustedTemplateImage } from "./template-image-trust";
 import type { RichTextEditorProps, ToolbarCommand } from "./rich-text-editor-types";
 
 const COMMANDS: ToolbarCommand[] = [
@@ -65,7 +66,7 @@ export function RichTextEditor({
 		const element = editorRef.current;
 		if (!element) return;
 		if (lastEmitted.current !== null && value === lastEmitted.current) return;
-		const safeValue = sanitizeEditorHtml(value);
+		const safeValue = sanitizeEditorHtml(value, trustedTemplateImage);
 		if (element.innerHTML !== safeValue) element.innerHTML = safeValue;
 		lastEmitted.current = null;
 	}, [value]);
