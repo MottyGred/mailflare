@@ -10,7 +10,7 @@ const outDir = mkdtempSync(join(root, "node_modules", "mailflare-mobile-view-tes
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
-	entryPoints: { utils: join(root, "src/components/mobile/mobile-utils.ts"), expand: join(root, "src/lib/calendar/tool-occurrences.ts"), compose: join(root, "src/components/compose/sender-domain-utils.ts") },
+	entryPoints: { utils: join(root, "src/components/mobile/mobile-utils.ts"), expand: join(root, "src/lib/calendar/tool-occurrences.ts"), compose: join(root, "src/components/compose/sender-domain-utils.ts"), redirect: join(root, "src/components/mobile/mobile-redirect.ts"), mailboxes: join(root, "src/components/mailbox-provider-utils.ts") },
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
 	bundle: true,
@@ -24,6 +24,8 @@ await build({
 
 const { boxQuery, dayGroup, dayKey, groupByDay, initialsFor, leftSwipeAction, mobilePathFor, parseStoredBox, sameBox, reviveEventRow, reviveOverrides, shiftDayKey, weekKeys } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 const { expandToolEvents } = await import(pathToFileURL(join(outDir, "expand.mjs")).href);
+const { serverLandingFor } = await import(pathToFileURL(join(outDir, "redirect.mjs")).href);
+const { pickSelectedMailbox } = await import(pathToFileURL(join(outDir, "mailboxes.mjs")).href);
 
 const zone = "America/Santo_Domingo";
 const now = new Date("2026-12-16T15:00:00Z");
@@ -119,4 +121,25 @@ test("list previews decode entities and drop invisible padding", async () => {
 	assert.equal(cleanSnippet("Tom &amp; Jerry &#8212; &#x41;\u200b"), "Tom & Jerry — A");
 	assert.equal(cleanSnippet("&unknown; stays"), "&unknown; stays");
 	assert.equal(cleanSnippet(null), "");
+});
+
+test("the app is sent straight to the phone view, so its opening plays once", () => {
+	const app = "Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 MailDesign";
+	const browser = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+	assert.equal(serverLandingFor("/inbox", app, undefined), "/m");
+	assert.equal(serverLandingFor("/inbox", browser, undefined), "/inbox");
+	assert.equal(serverLandingFor("/inbox", null, undefined), "/inbox");
+	// The full web version chosen in this app session wins.
+	assert.equal(serverLandingFor("/inbox", app, "1"), "/inbox");
+	// Another landing app (Calendar first, no Email) is left alone.
+	assert.equal(serverLandingFor("/calendar", app, undefined), "/calendar");
+});
+
+test("the warm-up opens the same mailbox the view will", () => {
+	const items = [{ id: "a", isPrimary: false }, { id: "b", isPrimary: true }, { id: "c", isPrimary: false }];
+	assert.equal(pickSelectedMailbox(items, "c")?.id, "c");
+	assert.equal(pickSelectedMailbox(items, "gone")?.id, "b");
+	assert.equal(pickSelectedMailbox(items, null)?.id, "b");
+	assert.equal(pickSelectedMailbox([{ id: "x", isPrimary: false }], null)?.id, "x");
+	assert.equal(pickSelectedMailbox([], null), null);
 });

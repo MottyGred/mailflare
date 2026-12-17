@@ -1,7 +1,10 @@
 "use client";
 
-import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect } from "react";
+import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo } from "react";
+import { fetchMailboxOptions, pickSelectedMailbox, SELECTED_MAILBOX_STORAGE_KEY } from "@/components/mailbox-provider-utils";
+import { getClientSessionToken } from "@/lib/auth/client";
+import { readMailSnapshot, writeMailSnapshot } from "./mail-snapshot";
 import { setAppBadgeCount } from "@/lib/push/app-badge";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { authFetch } from "@/lib/auth/client";
@@ -38,25 +41,111 @@ function listUrl(filter: MobileListFilter, mailboxId: string | undefined, offset
 	return `/api/messages?${params}`;
 }
 
-/** One page after another of conversations for the inbox, Other or a search. */
+function messagesKey(filter: MobileListFilter, mailboxId: string | undefined) {
+	return ["mobile-messages", filter.view, filter.view === "inbox" ? `${filter.box?.kind ?? "system"}:${filter.box?.id ?? "inbox"}` : "", filter.unreadOnly ?? false, filter.query ?? "", filter.view === "search" ? "" : mailboxId ?? ""] as const;
+}
+
+function nextOffset(last: MessageListResponse, pages: MessageListResponse[]): number | undefined {
+	const loaded = pages.reduce((sum, page) => sum + (page.messages?.length ?? 0), 0);
+	return (last.messages?.length ?? 0) >= PAGE && loaded < (last.total ?? Infinity) ? loaded : undefined;
+}
+
+/** Only the plain inbox of a mailbox is kept on the device; other boxes and filters load when opened. */
+function keepsSnapshot(filter: MobileListFilter): boolean {
+	return filter.view === "inbox" && (filter.box ?? INBOX_BOX).kind === "system" && (filter.box ?? INBOX_BOX).id === "inbox" && !filter.unreadOnly && !filter.query;
+}
+
+function snapshotData(mailboxId: string): { data: InfiniteData<MessageListResponse, number>; at: number } | null {
+	const snapshot = readMailSnapshot<MessageListResponse>(mailboxId);
+	return snapshot ? { data: { pages: [snapshot.page], pageParams: [0] }, at: snapshot.at } : null;
+}
+
+/**
+ * One page after another of conversations for the inbox, Other or a search.
+ * The inbox opens on the copy kept on the device and refreshes behind it. New
+ * mail arrives through the realtime connection (useLiveMailRefresh), so the
+ * lists do not poll.
+ */
 export function useMobileMessages(filter: MobileListFilter, enabled = true) {
 	const { selectedMailbox, isLoading } = useSelectedMailbox();
 	const mailboxId = selectedMailbox?.id;
+	const snapshotted = keepsSnapshot(filter);
+	// Read once per mailbox; the query keeps it from there.
+	const snapshot = useMemo(() => (snapshotted && mailboxId ? snapshotData(mailboxId) : null), [snapshotted, mailboxId]);
 	const query = useInfiniteQuery({
-		queryKey: ["mobile-messages", filter.view, filter.view === "inbox" ? `${filter.box?.kind ?? "system"}:${filter.box?.id ?? "inbox"}` : "", filter.unreadOnly ?? false, filter.query ?? "", filter.view === "search" ? "" : mailboxId ?? ""],
+		queryKey: messagesKey(filter, mailboxId),
 		queryFn: ({ pageParam }) => getJson<MessageListResponse>(listUrl(filter, mailboxId, pageParam)),
 		initialPageParam: 0,
-		getNextPageParam: (last, pages) => {
-			const loaded = pages.reduce((sum, page) => sum + (page.messages?.length ?? 0), 0);
-			return (last.messages?.length ?? 0) >= PAGE && loaded < (last.total ?? Infinity) ? loaded : undefined;
-		},
+		getNextPageParam: nextOffset,
+		initialData: snapshot?.data,
+		initialDataUpdatedAt: snapshot?.at,
 		enabled: enabled && !isLoading,
 		staleTime: 15_000,
-		refetchOnWindowFocus: true,
-		refetchInterval: filter.view === "search" ? false : 60_000,
+		refetchOnMount: true,
 	});
+	const firstPage = query.data?.pages[0];
+	const updatedAt = query.dataUpdatedAt;
+	useEffect(() => {
+		// Only what the server sent is saved, not the copy the list opened on.
+		if (firstPage && snapshotted && mailboxId && updatedAt !== snapshot?.at) writeMailSnapshot(mailboxId, firstPage, updatedAt);
+	}, [firstPage, snapshotted, mailboxId, updatedAt, snapshot]);
 	const messages: Message[] = query.data?.pages.flatMap((page) => page.messages ?? []) ?? [];
 	return { ...query, messages, mailboxesLoading: isLoading };
+}
+
+let warmed = false;
+
+/**
+ * Starts the mailbox list and the first inbox page while the sign-in check is
+ * still running, instead of one after the other, so a cold start waits for one
+ * round trip less. Only once per page load and only with a stored session.
+ */
+export function warmUpMailView(client: QueryClient): void {
+	if (warmed || typeof window === "undefined" || !getClientSessionToken()) return;
+	warmed = true;
+	void fetchMailboxOptions(false, true).then((items) => {
+		const mailbox = pickSelectedMailbox(items, localStorage.getItem(SELECTED_MAILBOX_STORAGE_KEY));
+		if (!mailbox) return;
+		const filter: MobileListFilter = { view: "inbox", box: INBOX_BOX };
+		const queryKey = messagesKey(filter, mailbox.id);
+		// The copy on the device goes in first, so the list shows it while the fresh page loads.
+		const snapshot = snapshotData(mailbox.id);
+		if (snapshot && client.getQueryData(queryKey) === undefined) client.setQueryData(queryKey, snapshot.data, { updatedAt: snapshot.at });
+		return client.prefetchInfiniteQuery({
+			queryKey,
+			queryFn: ({ pageParam }) => getJson<MessageListResponse>(listUrl(filter, mailbox.id, pageParam)),
+			initialPageParam: 0,
+			getNextPageParam: nextOffset,
+			staleTime: 15_000,
+		});
+	}).catch(() => undefined);
+}
+
+/**
+ * The realtime connection (useMessagePolling) announces new and changed mail;
+ * the phone and desktop views refresh their lists and counts then, a little
+ * batched, instead of asking the server every minute.
+ */
+export function useLiveMailRefresh(): void {
+	const client = useQueryClient();
+	useEffect(() => {
+		let timer: number | null = null;
+		const onChange = (event: Event) => {
+			if ((event as CustomEvent<{ localOnly?: boolean } | undefined>).detail?.localOnly) return;
+			if (timer) window.clearTimeout(timer);
+			timer = window.setTimeout(() => {
+				timer = null;
+				void client.invalidateQueries({ queryKey: ["mobile-messages"] });
+				void client.invalidateQueries({ queryKey: ["mobile-counts"] });
+				void client.invalidateQueries({ queryKey: ["mobile-thread"] });
+			}, 300);
+		};
+		window.addEventListener("mailflare:messages-changed", onChange);
+		return () => {
+			window.removeEventListener("mailflare:messages-changed", onChange);
+			if (timer) window.clearTimeout(timer);
+		};
+	}, [client]);
 }
 
 export function useMobileCounts() {
@@ -66,7 +155,7 @@ export function useMobileCounts() {
 		queryFn: () => getJson<{ counts: MessageCounts }>(`/api/messages/counts${selectedMailbox ? `?mailboxId=${encodeURIComponent(selectedMailbox.id)}` : ""}`).then((data) => data.counts),
 		enabled: !isLoading,
 		staleTime: 15_000,
-		refetchInterval: 60_000,
+		refetchOnMount: true,
 	});
 }
 
@@ -83,8 +172,6 @@ export function useAppBadgeSync(): void {
 		queryFn: () => getJson<{ counts: MessageCounts }>("/api/messages/counts").then((result) => result.counts),
 		enabled: supported && !isLoading,
 		staleTime: 15_000,
-		refetchInterval: 60_000,
-		refetchOnWindowFocus: true,
 	});
 	const unread = data?.folders?.inbox?.unread;
 	useEffect(() => {

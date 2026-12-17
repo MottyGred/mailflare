@@ -14,6 +14,7 @@ import { useMessagePolling } from "@/hooks/use-message-polling";
 import { clearMessageClientState } from "@/hooks/utils";
 import { clearMessageDetailCache } from "@/lib/messages/detail-cache";
 import { clearCurrentUserCache } from "@/hooks/use-current-user";
+import { clearMailSnapshots } from "@/components/mobile/mail-snapshot";
 import { AUTH_SESSION_CHANGED_EVENT } from "@/lib/auth/client";
 import type { AuthSessionChangedDetail } from "@/lib/auth/client-types";
 
@@ -41,6 +42,7 @@ export function Providers({ children, initialBranding }: { children: React.React
 			clearMessageClientState();
 			clearMessageDetailCache();
 			clearCurrentUserCache();
+			clearMailSnapshots();
 			// The dashboard layout outlives an account switch, so its all-mailbox counts (the app badge) would keep the old account's number.
 			if ((event as CustomEvent<AuthSessionChangedDetail>).detail?.authenticated) {
 				window.dispatchEvent(new Event("mailflare:message-counts-changed"));

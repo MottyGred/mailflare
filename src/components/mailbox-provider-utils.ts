@@ -15,6 +15,14 @@ export function isIdentityMailbox(mailbox: Pick<MailboxOption, "type" | "isPrima
 	return mailbox.type === "personal" && !!mailbox.isPrimary;
 }
 
+/** The mailbox a view opens on: the one chosen last on this device if it still exists, else the primary, else the first. */
+export function pickSelectedMailbox<T extends Pick<MailboxOption, "id" | "isPrimary">>(items: T[], storedId: string | null): T | null {
+	return (storedId ? items.find((mailbox) => mailbox.id === storedId) : undefined)
+		?? items.find((mailbox) => mailbox.isPrimary)
+		?? items[0]
+		?? null;
+}
+
 export function clearMailboxesCache() {
 	mailboxOptions.clear();
 	if (typeof window !== "undefined") window.dispatchEvent(new Event(MAILBOX_OPTIONS_CHANGED_EVENT));

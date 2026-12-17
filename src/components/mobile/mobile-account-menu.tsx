@@ -12,7 +12,7 @@ import { clearCurrentUserCache, useCurrentUser } from "@/hooks/use-current-user"
 import { fetchBrowserAccounts, switchBrowserAccount, type BrowserAccount } from "@/lib/auth/accounts-client";
 import { logoutClientSession } from "@/lib/auth/logout";
 import { cn } from "@/lib/utils";
-import { CLASSIC_VIEW_KEY } from "./mobile-redirect";
+import { rememberClassicView } from "./mobile-redirect";
 
 const MAX_ACCOUNTS = 5;
 
@@ -90,11 +90,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 	}
 
 	function openClassic() {
-		try {
-			sessionStorage.setItem(CLASSIC_VIEW_KEY, "1");
-		} catch {
-			// Without storage the app returns here on the next start, which is fine.
-		}
+		rememberClassicView();
 		go("/inbox");
 	}
 
