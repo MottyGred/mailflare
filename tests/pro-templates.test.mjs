@@ -20,7 +20,7 @@ await build({
 	logLevel: "silent",
 });
 
-const { PRO_TEMPLATE_IDS, defaultBrand, gradientSteps, iconOrigin, parseStoredBrand, renderProTemplate, safeColor, safeLogoUrl, websiteHref } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+const { PRO_TEMPLATE_IDS, brandLogoUrls, defaultBrand, isTemplateImage, gradientSteps, iconOrigin, parseStoredBrand, renderProTemplate, safeColor, safeLogoUrl, websiteHref } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 
 const brand = { name: "ADesign", person: "Anthony Espinal", tagline: "Software a medida", color: "#1994d2", color2: "#755bcf", email: "hola@adesign.do", logoUrl: "", footerLogoUrl: "", phone: "809-000-0000", address: "Santo Domingo", website: "adesign.do", note: "Confidencial" };
 
@@ -91,4 +91,22 @@ test("the footer can use its own logo, else the header logo", () => {
 	assert.match(shared, /src="https:\/\/x\.do\/head\.png" width="80"/);
 	const unsafe = renderProTemplate("classic", { ...brand, logoUrl: "", footerLogoUrl: "javascript:alert(1)" });
 	assert.doesNotMatch(unsafe, /javascript:/);
+});
+
+test("templates fill the width and follow the reader's light or dark theme", () => {
+	for (const id of PRO_TEMPLATE_IDS) {
+		const html = renderProTemplate(id, brand, "https://mail.adesign.do");
+		assert.doesNotMatch(html, /max-width:600px/, id);
+		assert.doesNotMatch(html, /background:#(?:ffffff|f8fafc|f1f5f9)/, id);
+		assert.doesNotMatch(html, /color:#(?:334155|0f172a)/, id);
+	}
+});
+
+test("the composer shows only the sender's own template images", () => {
+	const logos = brandLogoUrls([JSON.stringify({ logoUrl: "https://adesign.do/logo.png", footerLogoUrl: "http://x.do/a.png" }), "nope", null]);
+	assert.deepEqual([...logos], ["https://adesign.do/logo.png"]);
+	assert.equal(isTemplateImage("https://adesign.do/logo.png", "https://mail.adesign.do", logos), true);
+	assert.equal(isTemplateImage("https://mail.adesign.do/email-icons/tel.png", "https://mail.adesign.do", logos), true);
+	assert.equal(isTemplateImage("https://mail.adesign.do/api/logout", "https://mail.adesign.do", logos), false);
+	assert.equal(isTemplateImage("https://tracker.example/pixel.gif", "https://mail.adesign.do", logos), false);
 });

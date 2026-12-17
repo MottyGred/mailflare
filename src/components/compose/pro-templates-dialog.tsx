@@ -5,9 +5,9 @@ import { Check } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Field, Input } from "@/design-system";
 import { cn } from "@/lib/utils";
-import { defaultBrand, parseStoredBrand, PRO_BRAND_COLORS, PRO_TEMPLATE_IDS, renderProTemplate, type ProBrand, type ProTemplateId } from "./pro-templates-utils";
+import { defaultBrand, parseStoredBrand, PRO_BRAND_COLORS, PRO_BRAND_KEY, PRO_TEMPLATE_IDS, renderProTemplate, type ProBrand, type ProTemplateId } from "./pro-templates-utils";
 
-const BRAND_KEY = "adesign-mail:pro-brand:";
+const BRAND_KEY = PRO_BRAND_KEY;
 
 const TEMPLATE_LABEL = {
 	classic: "proTemplates.classic",
@@ -17,11 +17,11 @@ const TEMPLATE_LABEL = {
 	quote: "proTemplates.quote",
 } as const;
 
-/** Width the email is laid out at before scaling, a little wider than the 600px body. */
+/** Width the full-width email is laid out at before scaling down to the preview. */
 const EMAIL_WIDTH = 640;
 
 function emailDocument(html: string) {
-	return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#f1f5f9}</style></head><body>${html}</body></html>`;
+	return `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#ffffff;color:#1e293b}</style></head><body>${html}</body></html>`;
 }
 
 /** A small render for the design thumbnails. */

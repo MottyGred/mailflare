@@ -1,8 +1,10 @@
 /**
  * Ready-made professional email layouts (header, body, footer), built as
- * email-safe HTML: one 600px table, inline styles only, no scripts or classes,
- * so Gmail, Outlook and phones show them the same. Pure: tested in
- * tests/pro-templates.test.mjs.
+ * email-safe HTML: one full-width table, inline styles only, no scripts or
+ * classes, so Gmail, Outlook and phones show them the same. The email has no
+ * page background and body text takes the reader's own colour, so it follows
+ * the recipient's light or dark theme; only brand colour bands stay coloured.
+ * Pure: tested in tests/pro-templates.test.mjs.
  */
 
 export type ProTemplateId = "classic" | "band" | "minimal" | "announcement" | "quote";
@@ -38,8 +40,8 @@ export const PRO_BRAND_COLORS = ["#c4069f", "#755bcf", "#1994d2", "#0f172a", "#1
 export type ProIcon = "tel" | "web" | "mail" | "map";
 
 const FONT = "font-family:Arial,Helvetica,sans-serif";
-const TEXT = "#334155";
-const MUTED = "#64748b";
+/** Readable on white and on near-black, so secondary text works in either theme. */
+const MUTED = "#8a94a6";
 
 export function escapeHtml(value: string): string {
 	return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -110,7 +112,7 @@ function logoOrName(brand: ProBrand, onColor: boolean): string {
 }
 
 function paragraph(text: string, extra = ""): string {
-	return `<p style="margin:0 0 16px;${FONT};font-size:15px;line-height:1.6;color:${TEXT}${extra}">${text}</p>`;
+	return `<p style="margin:0 0 16px;${FONT};font-size:15px;line-height:1.6${extra}">${text}</p>`;
 }
 
 function contactItem(icon: ProIcon, text: string, href: string, origin: string): string {
@@ -135,7 +137,7 @@ function mailHref(email: string): string {
  * company in spaced capitals and a tagline; a gradient line; then phone, web,
  * email and address with small icons; the note last.
  */
-function footer(brand: ProBrand, background: string, origin: string): string {
+function footer(brand: ProBrand, origin: string): string {
 	const color = safeColor(brand.color);
 	const color2 = safeColor2(brand.color2);
 	const logo = safeLogoUrl(brand.footerLogoUrl ?? "") || safeLogoUrl(brand.logoUrl);
@@ -143,12 +145,12 @@ function footer(brand: ProBrand, background: string, origin: string): string {
 	const company = brand.name.trim();
 	const tagline = brand.tagline.trim();
 	const identity = [
-		person ? `<div style="${FONT};font-size:15px;line-height:19px;font-weight:bold;color:${color2 || "#0f172a"}">${escapeHtml(person)}</div>` : "",
+		person ? `<div style="${FONT};font-size:15px;line-height:19px;font-weight:bold${color2 ? `;color:${color2}` : ""}">${escapeHtml(person)}</div>` : "",
 		company ? `<div style="${FONT};font-size:10px;line-height:14px;font-weight:bold;letter-spacing:1.4px;text-transform:uppercase;color:${color};padding-top:2px">${escapeHtml(company)}</div>` : "",
 		tagline ? `<div style="${FONT};font-size:12px;line-height:16px;color:${MUTED};padding-top:2px">${escapeHtml(tagline)}</div>` : "",
 	].join("");
 	const logoCell = logo ? `<td width="80" valign="middle" style="width:80px;padding:0 12px 0 0"><img src="${escapeHtml(logo)}" width="80" alt="${escapeHtml(company || person)}" style="display:block;border:0;width:80px;height:auto"></td>` : "";
-	const identityCell = identity ? `<td valign="middle" style="padding:0 0 0 ${logo ? "12px" : "0"};${logo ? "border-left:1px solid #e4e4e7;" : ""}">${identity}</td>` : "";
+	const identityCell = identity ? `<td valign="middle" style="padding:0 0 0 ${logo ? "12px" : "0"};${logo ? "border-left:1px solid ${MUTED};" : ""}">${identity}</td>` : "";
 	const columns = logo && identity ? 2 : 1;
 	const bar = gradientSteps(color, color2 || color, 12).map((step) => `<td style="height:2px;line-height:2px;font-size:0;background:${step}">&nbsp;</td>`).join("");
 	const contacts = [
@@ -157,17 +159,18 @@ function footer(brand: ProBrand, background: string, origin: string): string {
 		brand.email.trim() ? contactItem("mail", brand.email.trim(), mailHref(brand.email), origin) : "",
 	].filter(Boolean).join("");
 	const address = brand.address.trim() ? `<div>${contactItem("map", brand.address.trim(), "", origin).replace("white-space:nowrap", "white-space:normal")}</div>` : "";
-	const note = brand.note.trim() ? `<p style="margin:10px 0 0;${FONT};font-size:11px;line-height:15px;color:#94a3b8">${escapeHtml(brand.note.trim())}</p>` : "";
+	const note = brand.note.trim() ? `<p style="margin:10px 0 0;${FONT};font-size:11px;line-height:15px;color:${MUTED}">${escapeHtml(brand.note.trim())}</p>` : "";
 	const rows = [
 		logoCell || identityCell ? `<tr>${logoCell}${identityCell}</tr>` : "",
 		`<tr><td colspan="${columns}" style="padding:10px 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;max-width:360px"><tr>${bar}</tr></table></td></tr>`,
 		contacts || address ? `<tr><td colspan="${columns}" style="padding:0">${contacts ? `<div style="line-height:16px">${contacts}</div>` : ""}${address}</td></tr>` : "",
 	].join("");
-	return `<tr><td style="padding:24px;background:${background}"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${rows}</table>${note}</td></tr>`;
+	return `<tr><td style="padding:24px 24px 8px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${rows}</table>${note}</td></tr>`;
 }
 
+/** Full width, no background or border: the email fills the reader's screen and sits on its own page colour. */
 function frame(rows: string): string {
-	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;table-layout:fixed;background:#ffffff;border:1px solid #e2e8f0;word-wrap:break-word">${rows}</table><p><br></p>`;
+	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;table-layout:fixed;word-wrap:break-word">${rows}</table><p><br></p>`;
 }
 
 const GREETING = "Hola [Nombre],";
@@ -192,41 +195,41 @@ export function renderProTemplate(id: ProTemplateId, brand: ProBrand, assetOrigi
 			return frame(
 				`<tr><td style="padding:24px;border-bottom:3px solid ${color}">${logoOrName(brand, false)}</td></tr>`
 				+ `<tr><td style="padding:28px 24px">${standardBody(brand)}</td></tr>`
-				+ footer(brand, "#f8fafc", origin),
+				+ footer(brand, origin),
 			);
 		case "band":
 			return frame(
 				`<tr><td style="padding:24px;background:${color}">${logoOrName(brand, true)}</td></tr>`
 				+ `<tr><td style="padding:28px 24px">${standardBody(brand)}</td></tr>`
-				+ footer(brand, "#f1f5f9", origin),
+				+ footer(brand, origin),
 			);
 		case "minimal":
 			return frame(
 				`<tr><td style="height:4px;line-height:4px;font-size:0;background:${color}">&nbsp;</td></tr>`
 				+ `<tr><td style="padding:28px 24px 8px">${logoOrName(brand, false)}</td></tr>`
 				+ `<tr><td style="padding:16px 24px 28px">${standardBody(brand)}</td></tr>`
-				+ footer(brand, "#ffffff", origin),
+				+ footer(brand, origin),
 			);
 		case "announcement": {
 			const href = websiteHref(brand.website) || "https://";
 			return frame(
 				`<tr><td style="padding:24px;background:${color}">${logoOrName(brand, true)}</td></tr>`
-				+ `<tr><td style="padding:32px 24px 8px"><h1 style="margin:0;${FONT};font-size:26px;line-height:1.25;color:#0f172a">Título de tu anuncio</h1></td></tr>`
+				+ `<tr><td style="padding:32px 24px 8px"><h1 style="margin:0;${FONT};font-size:26px;line-height:1.25">Título de tu anuncio</h1></td></tr>`
 				+ `<tr><td style="padding:16px 24px 8px">${paragraph(GREETING)}${paragraph("Cuéntale a tus clientes la novedad en dos o tres frases claras: qué es, por qué les sirve y qué deben hacer.")}</td></tr>`
 				+ `<tr><td style="padding:0 24px 28px"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:${color};${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">Ver más</a></td></tr>`
-				+ footer(brand, "#f8fafc", origin),
+				+ footer(brand, origin),
 			);
 		}
 		case "quote": {
-			const cell = `padding:10px 8px;border-bottom:1px solid #e2e8f0;${FONT};font-size:14px;color:${TEXT}`;
-			const head = `padding:10px 8px;background:#f1f5f9;${FONT};font-size:12px;font-weight:bold;text-transform:uppercase;color:${MUTED}`;
+			const cell = `padding:10px 8px;border-bottom:1px solid ${MUTED};${FONT};font-size:14px`;
+			const head = `padding:10px 8px;border-bottom:2px solid ${color};${FONT};font-size:12px;font-weight:bold;text-transform:uppercase;color:${MUTED}`;
 			const row = (concept: string, qty: string, price: string) => `<tr><td style="${cell}">${concept}</td><td style="${cell};text-align:center">${qty}</td><td style="${cell};text-align:right">${price}</td></tr>`;
 			return frame(
 				`<tr><td style="padding:24px 24px 18px;border-bottom:3px solid ${color};font-size:0"><div style="display:inline-block;vertical-align:middle;width:100%;max-width:300px;margin-bottom:6px">${logoOrName(brand, false)}</div><div style="display:inline-block;vertical-align:middle;width:100%;max-width:240px;margin-bottom:6px;${FONT};font-size:13px;line-height:18px;color:${MUTED}">Cotización N.º [000]<br>Fecha: [dd/mm/aaaa]</div></td></tr>`
 				+ `<tr><td style="padding:28px 24px 8px">${paragraph(GREETING)}${paragraph("Gracias por tu interés. Te compartimos la cotización solicitada:")}</td></tr>`
-				+ `<tr><td style="padding:0 24px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td style="${head}">Concepto</td><td style="${head};text-align:center">Cant.</td><td style="${head};text-align:right">Precio</td></tr>${row("Servicio o producto", "1", "RD$ 0.00")}${row("Servicio o producto", "1", "RD$ 0.00")}<tr><td colspan="2" style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:#0f172a;text-align:right">Total</td><td style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:${color};text-align:right">RD$ 0.00</td></tr></table></td></tr>`
+				+ `<tr><td style="padding:0 24px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td style="${head}">Concepto</td><td style="${head};text-align:center">Cant.</td><td style="${head};text-align:right">Precio</td></tr>${row("Servicio o producto", "1", "RD$ 0.00")}${row("Servicio o producto", "1", "RD$ 0.00")}<tr><td colspan="2" style="padding:12px;${FONT};font-size:15px;font-weight:bold;text-align:right">Total</td><td style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:${color};text-align:right">RD$ 0.00</td></tr></table></td></tr>`
 				+ `<tr><td style="padding:0 24px 28px">${paragraph("Esta cotización es válida por 15 días. Quedamos atentos a cualquier pregunta.")}${signoff()}</td></tr>`
-				+ footer(brand, "#f8fafc", origin),
+				+ footer(brand, origin),
 			);
 		}
 	}
@@ -265,4 +268,36 @@ export function parseStoredBrand(value: string | null, fallback: ProBrand): ProB
 	} catch {
 		return fallback;
 	}
+}
+
+/** localStorage key prefix of the saved brand, one per mailbox. */
+export const PRO_BRAND_KEY = "adesign-mail:pro-brand:";
+
+/** The logo addresses of saved brands, read from stored values. */
+export function brandLogoUrls(storedValues: Array<string | null>): Set<string> {
+	const urls = new Set<string>();
+	for (const value of storedValues) {
+		if (!value) continue;
+		try {
+			const parsed = JSON.parse(value) as Record<string, unknown>;
+			for (const key of ["logoUrl", "footerLogoUrl"]) {
+				const url = typeof parsed[key] === "string" ? safeLogoUrl(parsed[key] as string) : "";
+				if (url) urls.add(url);
+			}
+		} catch {
+			// Not a brand: skip it.
+		}
+	}
+	return urls;
+}
+
+/**
+ * Whether the composer may load an image a template put in the body: this
+ * site's footer icons, or a logo the sender saved in a brand. Anything else
+ * (images quoted from someone else's mail) stays held back until sending.
+ */
+export function isTemplateImage(href: string, origin: string, logos: Set<string>): boolean {
+	const own = iconOrigin(origin);
+	if (own && href.startsWith(`${own}/email-icons/`) && /^[a-z]+\.png$/.test(href.slice(own.length + "/email-icons/".length))) return true;
+	return logos.has(href);
 }
