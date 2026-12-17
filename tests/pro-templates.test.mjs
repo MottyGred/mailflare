@@ -22,7 +22,7 @@ await build({
 
 const { PRO_TEMPLATE_IDS, defaultBrand, gradientSteps, iconOrigin, parseStoredBrand, renderProTemplate, safeColor, safeLogoUrl, websiteHref } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 
-const brand = { name: "ADesign", person: "Anthony Espinal", tagline: "Software a medida", color: "#1994d2", color2: "#755bcf", email: "hola@adesign.do", logoUrl: "", phone: "809-000-0000", address: "Santo Domingo", website: "adesign.do", note: "Confidencial" };
+const brand = { name: "ADesign", person: "Anthony Espinal", tagline: "Software a medida", color: "#1994d2", color2: "#755bcf", email: "hola@adesign.do", logoUrl: "", footerLogoUrl: "", phone: "809-000-0000", address: "Santo Domingo", website: "adesign.do", note: "Confidencial" };
 
 test("every layout has a header, a body and a footer with the brand", () => {
 	for (const id of PRO_TEMPLATE_IDS) {
@@ -81,4 +81,14 @@ test("the saved brand is read over the mailbox defaults", () => {
 	assert.equal(stored.person, "Raíz");
 	assert.equal(stored.color, "#c4069f");
 	assert.equal("extra" in stored, false);
+});
+
+test("the footer can use its own logo, else the header logo", () => {
+	const both = renderProTemplate("classic", { ...brand, logoUrl: "https://x.do/head.png", footerLogoUrl: "https://x.do/foot.png" });
+	assert.match(both, /src="https:\/\/x\.do\/head\.png"/);
+	assert.match(both, /src="https:\/\/x\.do\/foot\.png" width="80"/);
+	const shared = renderProTemplate("classic", { ...brand, logoUrl: "https://x.do/head.png", footerLogoUrl: "" });
+	assert.match(shared, /src="https:\/\/x\.do\/head\.png" width="80"/);
+	const unsafe = renderProTemplate("classic", { ...brand, logoUrl: "", footerLogoUrl: "javascript:alert(1)" });
+	assert.doesNotMatch(unsafe, /javascript:/);
 });

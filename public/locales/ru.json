@@ -3630,5 +3630,12 @@
 	"proTemplates.taglinePlaceholder": "E.g. Custom software, apps and hosting",
 	"proTemplates.color2": "Second color (name and gradient)",
 	"proTemplates.color2None": "None",
-	"proTemplates.email": "Email"
+	"proTemplates.email": "Email",
+	"proTemplates.footerLogo": "Footer logo (web address)",
+	"proTemplates.footerLogoHint": "Optional. Empty uses the header logo.",
+	"proTemplates.sectionIdentity": "Identity",
+	"proTemplates.sectionColors": "Colors",
+	"proTemplates.sectionLogos": "Logos",
+	"proTemplates.sectionContact": "Contact",
+	"proTemplates.edit": "Edit"
 }

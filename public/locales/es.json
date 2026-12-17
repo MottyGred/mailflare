@@ -3593,7 +3593,7 @@
 	"proTemplates.brand": "Tu marca",
 	"proTemplates.name": "Empresa",
 	"proTemplates.color": "Color principal",
-	"proTemplates.logo": "Logo (dirección web)",
+	"proTemplates.logo": "Logo del encabezado (dirección web)",
 	"proTemplates.logoHint": "Un enlace https a la imagen de tu logo. Vacío muestra tu nombre.",
 	"proTemplates.phone": "Teléfono",
 	"proTemplates.website": "Sitio web",
@@ -3609,5 +3609,12 @@
 	"proTemplates.taglinePlaceholder": "Ej. Software a medida, apps y hosting",
 	"proTemplates.color2": "Segundo color (nombre y degradado)",
 	"proTemplates.color2None": "Ninguno",
-	"proTemplates.email": "Correo"
+	"proTemplates.email": "Correo",
+	"proTemplates.footerLogo": "Logo del pie (dirección web)",
+	"proTemplates.footerLogoHint": "Opcional. Si lo dejas vacío, se usa el logo del encabezado.",
+	"proTemplates.sectionIdentity": "Identidad",
+	"proTemplates.sectionColors": "Colores",
+	"proTemplates.sectionLogos": "Logos",
+	"proTemplates.sectionContact": "Contacto",
+	"proTemplates.edit": "Editar"
 }
