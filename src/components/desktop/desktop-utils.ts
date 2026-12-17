@@ -55,9 +55,13 @@ export function installedPathFor(pathname: string, search: string, width: number
 /**
  * Where a computer's browser tab should be instead: wide windows open the
  * inbox and message links in the desktop view too, without installing.
- * Narrow tabs (phones, split windows) keep the screen they asked for.
+ * Narrow tabs (phones, split windows) keep the screen they asked for. `/` in a
+ * browser is the public home page and stays there: the server already sends a
+ * signed-in visitor from `/` to their inbox, so moving a visitor would only
+ * land them on the sign-in page.
  */
 export function browserPathFor(pathname: string, search: string, width: number): string | null {
+	if (pathname === "/" || pathname === "") return null;
 	return width >= DESKTOP_MIN_WIDTH ? installedPathFor(pathname, search, width) : null;
 }
 
