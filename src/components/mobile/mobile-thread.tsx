@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
 import { useCompose } from "@/components/compose/compose-context";
-import { Archive, ArrowLeft, FolderInput, Forward, Paperclip, Reply, ReplyAll, Star, Trash2 } from "@/components/icons";
+import { Archive, ArrowLeft, FolderInput, X, Forward, Paperclip, Reply, ReplyAll, Star, Trash2 } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -108,7 +108,11 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 }
 
 /** A conversation as cards, newest open, with archive, delete, star and a reply bar. */
-export function MobileThread({ messageId }: { messageId: string }) {
+export function MobileThread({ messageId, onClose }: {
+	messageId: string;
+	/** Desktop view: the conversation sits beside the list, and closing it (or moving it away) calls this instead of going back. */
+	onClose?: () => void;
+}) {
 	const { t } = useLanguage();
 	const router = useRouter();
 	const client = useQueryClient();
@@ -140,6 +144,7 @@ export function MobileThread({ messageId }: { messageId: string }) {
 	}, [unreadIds, refresh]);
 
 	function back() {
+		if (onClose) return onClose();
 		if (window.history.length > 1) router.back();
 		else router.replace("/m");
 	}
@@ -220,7 +225,9 @@ export function MobileThread({ messageId }: { messageId: string }) {
 	return (
 		<div className="mobile-slide-in flex min-h-0 flex-1 flex-col">
 			<header className="flex shrink-0 items-center gap-1 bg-canvas px-2 py-2">
-				<IconButton aria-label={t("mobile.thread.back")} onClick={back}><ArrowLeft className="h-5 w-5" /></IconButton>
+				{onClose
+					? <IconButton aria-label={t("desktop.thread.close")} onClick={back}><X className="h-5 w-5" /></IconButton>
+					: <IconButton aria-label={t("mobile.thread.back")} onClick={back}><ArrowLeft className="h-5 w-5" /></IconButton>}
 				<div className="flex-1" />
 				<IconButton aria-label={t("mobile.folders.move")} onClick={() => setMoving(true)} disabled={busy || !latest}><FolderInput className="h-5 w-5" /></IconButton>
 				<IconButton aria-label={t("mobile.thread.archive")} onClick={() => void act("archive")} disabled={busy || !latest}><Archive className="h-5 w-5" /></IconButton>
@@ -236,7 +243,7 @@ export function MobileThread({ messageId }: { messageId: string }) {
 				) : !latest ? (
 					<EmptyState className="py-12">
 						<p>{t(thread.isError && thread.error?.message !== "404" ? "mobile.loadError" : "mobile.thread.notFound")}</p>
-						<Button size="sm" className="mt-3" onClick={() => router.replace("/m")}>{t("mobile.thread.back")}</Button>
+						<Button size="sm" className="mt-3" onClick={() => (onClose ? onClose() : router.replace("/m"))}>{t("mobile.thread.back")}</Button>
 					</EmptyState>
 				) : (
 					<>

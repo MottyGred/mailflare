@@ -1,0 +1,418 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useCompose } from "@/components/compose/compose-context";
+import { CalendarDays, Download, ExternalLink, Folder, FolderPlus, Inbox, Mail, MailPlus, RefreshCw, Search, Settings, X } from "@/components/icons";
+import { useLanguage } from "@/components/language-provider";
+import { useSelectedMailbox } from "@/components/mailbox-provider";
+import { getMailboxAddress } from "@/components/mailbox-selector-utils";
+import { MobileAccountMenu } from "@/components/mobile/mobile-account-menu";
+import { MobileCalendar } from "@/components/mobile/mobile-calendar";
+import { FolderRow, folderBox, MobileFolderSheet, NewFolderForm, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "@/components/mobile/mobile-folder-sheet";
+import { MobileMessageRow } from "@/components/mobile/mobile-message-row";
+import { CLASSIC_VIEW_KEY } from "@/components/mobile/mobile-redirect";
+import { MobileThread } from "@/components/mobile/mobile-thread";
+import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
+import { useMobileActions } from "@/components/mobile/use-mobile-actions";
+import { useMobileCounts, useMobileFolders, useMobileMessages } from "@/components/mobile/use-mobile-data";
+import { Button, EmptyState, IconButton, Input, Spinner } from "@/design-system";
+import type { Message } from "@/hooks/types";
+import { getUserTimeZone } from "@/lib/time/utils";
+import { cn } from "@/lib/utils";
+import { desktopHref, desktopMessageId } from "./desktop-utils";
+import { useInstallPrompt } from "./use-install-prompt";
+
+const GROUP_LABEL = {
+	today: "mobile.group.today",
+	yesterday: "mobile.group.yesterday",
+	week: "mobile.group.week",
+	older: "mobile.group.older",
+} as const;
+
+const BOX_KEY = "adesign-mail:desktop-box";
+
+function storedBox(): MobileBox {
+	if (typeof window === "undefined") return INBOX_BOX;
+	try {
+		return parseStoredBox(sessionStorage.getItem(BOX_KEY));
+	} catch {
+		return INBOX_BOX;
+	}
+}
+
+type Section = "mail" | "calendar";
+
+/** Left column: compose, the built-in views, the mailbox's folders, calendar, and the account at the bottom. */
+function Sidebar({ section, box, onSection, onBox }: {
+	section: Section;
+	box: MobileBox;
+	onSection: (section: Section) => void;
+	onBox: (box: MobileBox) => void;
+}) {
+	const { t } = useLanguage();
+	const router = useRouter();
+	const { openComposer } = useCompose();
+	const { selectedMailbox } = useSelectedMailbox();
+	const { data: counts } = useMobileCounts();
+	const folders = useMobileFolders();
+	const [creating, setCreating] = useState(false);
+	const installPrompt = useInstallPrompt();
+
+	const countFor = (id: MobileSystemBox) => {
+		if (!counts?.folders) return 0;
+		if (id === "inbox") return counts.folders.inbox?.unread ?? 0;
+		if (id === "spam") return counts.folders.spam?.unread ?? 0;
+		if (id === "drafts") return counts.folders.drafts?.total ?? 0;
+		return 0;
+	};
+
+	function openClassic() {
+		try {
+			sessionStorage.setItem(CLASSIC_VIEW_KEY, "1");
+		} catch {
+			// Without storage the app comes back here on its next start, which is fine.
+		}
+		router.push("/inbox");
+	}
+
+	return (
+		<aside className="flex min-h-0 flex-col border-r border-line-subtle bg-canvas">
+			<div className="flex items-center gap-3 px-4 pt-4 pb-3">
+				<img src="/api/branding/icon" alt="" className="h-9 w-9 rounded-xl" />
+				<span className="mobile-display truncate text-lg font-semibold text-fg">MailDesign</span>
+			</div>
+			<div className="px-3 pb-3">
+				<Button onClick={() => openComposer()} className="h-12 w-full gap-2 rounded-2xl text-base shadow-sm">
+					<MailPlus className="h-5 w-5" />
+					{t("mobile.compose")}
+				</Button>
+			</div>
+
+			<nav aria-label={t("mobile.folders.title")} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+				<ul className="space-y-0.5">
+					{MOBILE_SYSTEM_BOXES.map((id) => {
+						const target: MobileBox = { kind: "system", id };
+						return (
+							<FolderRow
+								dense
+								key={id}
+								icon={SYSTEM_BOX_ICON[id]}
+								label={t(SYSTEM_BOX_LABEL[id])}
+								count={countFor(id)}
+								selected={section === "mail" && sameBox(box, target)}
+								onClick={() => onBox(target)}
+							/>
+						);
+					})}
+					<FolderRow dense icon={CalendarDays} label={t("mobile.nav.calendar")} selected={section === "calendar"} onClick={() => onSection("calendar")} />
+				</ul>
+
+				<h3 className="mt-4 px-3 pb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("mobile.folders.mine")}</h3>
+				{folders.isLoading ? (
+					<div className="flex justify-center py-3"><Spinner /></div>
+				) : (folders.data?.length ?? 0) === 0 && !creating ? (
+					<p className="px-3 pb-1 text-sm text-fg-muted">{t("mobile.folders.none")}</p>
+				) : (
+					<ul className="space-y-0.5">
+						{folders.data?.map((folder) => {
+							const target = folderBox(folder);
+							return (
+								<FolderRow
+								dense
+									key={folder.id}
+									icon={Folder}
+									iconColor={folder.color}
+									label={folder.name}
+									count={counts?.customFolders?.[folder.id]?.unread}
+									selected={section === "mail" && sameBox(box, target)}
+									onClick={() => onBox(target)}
+								/>
+							);
+						})}
+					</ul>
+				)}
+				<div className="px-1 pt-2">
+					{creating ? (
+						<NewFolderForm onCreated={(folder) => { setCreating(false); onBox(folderBox(folder)); }} onCancel={() => setCreating(false)} />
+					) : (
+						<Button variant="ghost" onClick={() => setCreating(true)} disabled={!selectedMailbox} className="h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm font-normal text-accent hover:bg-accent-tint">
+							<FolderPlus className="h-5 w-5" />
+							{t("mobile.folders.new")}
+						</Button>
+					)}
+				</div>
+			</nav>
+
+			<div className="space-y-1 border-t border-line-subtle p-2">
+				{installPrompt.available && !installPrompt.installed && (
+					<Button variant="ghost" onClick={() => void installPrompt.install()} className="h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm font-medium text-accent hover:bg-accent-tint">
+						<Download className="h-5 w-5" />
+						{t("desktop.install")}
+					</Button>
+				)}
+				<div className="flex gap-1">
+					<Button variant="ghost" onClick={() => router.push(desktopHref(null, "?settings=appearance"))} className="h-10 flex-1 justify-start gap-2 rounded-xl px-3 text-sm font-normal text-fg-secondary hover:bg-surface-muted">
+						<Settings className="h-5 w-5" />
+						{t("mobile.account.settings")}
+					</Button>
+					<IconButton aria-label={t("mobile.account.fullVersion")} title={t("mobile.account.fullVersion")} onClick={openClassic}>
+						<ExternalLink className="h-5 w-5" />
+					</IconButton>
+				</div>
+				<MobileAccountMenu home="/escritorio" trigger="row" />
+			</div>
+		</aside>
+	);
+}
+
+/** Middle column: search, the open box's conversations grouped by day, Focused / Other for the inbox. */
+function MessageList({ box, selectedId, onOpen }: {
+	box: MobileBox;
+	selectedId: string | null;
+	onOpen: (message: Message) => void;
+}) {
+	const { t } = useLanguage();
+	const { selectedMailbox } = useSelectedMailbox();
+	const { data: counts } = useMobileCounts();
+	const isInbox = box.kind === "system" && box.id === "inbox";
+	const promotionsOn = !!selectedMailbox && !!counts?.promotionModes?.[selectedMailbox.id];
+	const [tab, setTab] = useState<"inbox" | "promotions">("inbox");
+	const [unreadOnly, setUnreadOnly] = useState(false);
+	const [draft, setDraft] = useState("");
+	const [query, setQuery] = useState("");
+	const searching = query.trim().length > 0;
+	const view = searching ? "search" : promotionsOn && isInbox ? tab : "inbox";
+	const list = useMobileMessages({ view, box, unreadOnly, query: searching ? query.trim() : undefined });
+	const { toggleStar, archiveRow, restoreRow, moveRow } = useMobileActions();
+	const swipeLeft = leftSwipeAction(box);
+	const [moving, setMoving] = useState<Message | null>(null);
+	const [now, setNow] = useState(() => new Date());
+	const scroller = useRef<HTMLDivElement>(null);
+	const sentinel = useRef<HTMLDivElement>(null);
+
+	const groups = useMemo(() => groupByDay(list.messages, now, getUserTimeZone()), [list.messages, now]);
+	const unread = box.kind === "folder"
+		? counts?.customFolders?.[box.id]?.unread ?? 0
+		: box.id === "inbox" || box.id === "spam"
+			? counts?.folders?.[view === "promotions" ? "promotions" : box.id]?.unread ?? 0
+			: 0;
+	const title = searching
+		? t("desktop.search.results")
+		: view === "promotions" ? t("mobile.inbox.other") : box.kind === "folder" ? box.name : isInbox ? t("mobile.inbox.title") : t(SYSTEM_BOX_LABEL[box.id]);
+	const BoxIcon = box.kind === "folder" ? Folder : SYSTEM_BOX_ICON[box.id];
+
+	const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+	useEffect(() => {
+		const node = sentinel.current;
+		if (!node || !hasNextPage) return;
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+		}, { root: scroller.current, rootMargin: "400px" });
+		observer.observe(node);
+		return () => observer.disconnect();
+	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+	let rowIndex = 0;
+	return (
+		<section aria-label={title} className="flex min-h-0 flex-col border-r border-line-subtle bg-canvas">
+			<header className="shrink-0 px-4 pt-4 pb-2">
+				<form
+					role="search"
+					onSubmit={(event) => { event.preventDefault(); setQuery(draft); }}
+					className="relative"
+				>
+					<Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-fg-muted" />
+					<Input
+						type="search"
+						value={draft}
+						onChange={(event) => { setDraft(event.target.value); if (!event.target.value) setQuery(""); }}
+						placeholder={t("desktop.search.placeholder")}
+						aria-label={t("desktop.search.placeholder")}
+						className="h-10 rounded-full bg-surface pr-9 pl-9"
+					/>
+					{draft && (
+						<IconButton type="button" aria-label={t("desktop.search.clear")} onClick={() => { setDraft(""); setQuery(""); }} className="absolute top-1/2 right-1 h-8 w-8 -translate-y-1/2">
+							<X className="h-4 w-4" />
+						</IconButton>
+					)}
+				</form>
+				<div className="mt-3 flex items-center gap-2">
+					<div className="min-w-0 flex-1">
+						<h1 className="mobile-display truncate text-xl font-semibold text-fg">{title}</h1>
+						<p className="truncate text-xs text-fg-muted">
+							{searching ? t("desktop.search.allMailboxes") : selectedMailbox ? getMailboxAddress(selectedMailbox) : ""}
+							{!searching && unread > 0 && <> · <span className="font-semibold text-accent">{t("mobile.inbox.unreadCount", { count: unread })}</span></>}
+						</p>
+					</div>
+					<IconButton aria-label={t("mobile.inbox.refresh")} onClick={() => { setNow(new Date()); void list.refetch(); }}>
+						<RefreshCw className={cn("h-5 w-5", list.isRefetching && "animate-spin")} />
+					</IconButton>
+				</div>
+				{!searching && (
+					<div className="mt-2 flex items-center gap-2">
+						{promotionsOn && isInbox && (
+							<div role="tablist" className="flex rounded-full bg-surface-muted p-1">
+								{(["inbox", "promotions"] as const).map((value) => (
+									<Button
+										key={value}
+										role="tab"
+										aria-selected={tab === value}
+										variant="ghost"
+										size="sm"
+										onClick={() => setTab(value)}
+										className={cn("rounded-full px-4 transition-colors duration-200", tab === value ? "bg-surface text-fg shadow-sm hover:bg-surface" : "text-fg-muted hover:bg-transparent")}
+									>
+										{t(value === "inbox" ? "mobile.inbox.focused" : "mobile.inbox.other")}
+									</Button>
+								))}
+							</div>
+						)}
+						<Button
+							variant="outline"
+							size="sm"
+							aria-pressed={unreadOnly}
+							onClick={() => setUnreadOnly((value) => !value)}
+							className={cn("rounded-full px-3 transition-colors duration-200", unreadOnly && "border-accent bg-accent-tint text-accent hover:bg-accent-selected")}
+						>
+							{t("mobile.inbox.unreadOnly")}
+						</Button>
+					</div>
+				)}
+			</header>
+
+			<div ref={scroller} className="min-h-0 flex-1 overflow-y-auto pb-6">
+				{list.isLoading || list.mailboxesLoading ? (
+					<div className="flex justify-center py-12"><Spinner size="lg" /></div>
+				) : list.isError ? (
+					<EmptyState className="py-12">
+						<p>{t("mobile.loadError")}</p>
+						<Button size="sm" className="mt-3" onClick={() => void list.refetch()}>{t("mobile.retry")}</Button>
+					</EmptyState>
+				) : list.messages.length === 0 ? (
+					<EmptyState className="mobile-rise flex flex-col items-center gap-3 py-16">
+						<span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-tint text-accent">
+							{searching ? <Search className="h-8 w-8" /> : isInbox ? <Inbox className="h-8 w-8" /> : <BoxIcon className="h-8 w-8" />}
+						</span>
+						<p className="text-base font-medium text-fg">{t(searching ? "desktop.search.none" : unreadOnly ? "mobile.inbox.emptyUnread" : isInbox ? "mobile.inbox.empty" : "mobile.folders.empty")}</p>
+					</EmptyState>
+				) : (
+					groups.map((group, groupIndex) => (
+						<section key={`${group.group}-${groupIndex}`} aria-label={t(GROUP_LABEL[group.group])}>
+							<h2 className="sticky top-0 z-10 bg-canvas px-4 pt-3 pb-1.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t(GROUP_LABEL[group.group])}</h2>
+							<ul className="mx-2 divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-sm">
+								{group.items.map((message) => (
+									<MobileMessageRow
+										key={message.id}
+										message={message}
+										now={now}
+										index={rowIndex++}
+										onToggleStar={toggleStar}
+										onOpen={onOpen}
+										selected={message.id === selectedId || !!message.threadMessageIds?.includes(selectedId ?? "")}
+										onSwipeRight={setMoving}
+										swipeLeft={swipeLeft}
+										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
+									/>
+								))}
+							</ul>
+						</section>
+					))
+				)}
+				<div ref={sentinel} className="flex justify-center py-4">{isFetchingNextPage && <Spinner />}</div>
+			</div>
+
+			<MobileFolderSheet
+				open={!!moving}
+				onOpenChange={(open) => { if (!open) setMoving(null); }}
+				mode="move"
+				onPick={(target) => { if (moving) void moveRow(moving, target); }}
+			/>
+		</section>
+	);
+}
+
+/** Right column when nothing is open. */
+function ReadingPlaceholder() {
+	const { t } = useLanguage();
+	return (
+		<div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+			<span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-accent-tint text-accent">
+				<Mail className="h-10 w-10" />
+			</span>
+			<div>
+				<p className="mobile-display text-lg font-semibold text-fg">{t("desktop.reading.emptyTitle")}</p>
+				<p className="mt-1 text-sm text-fg-muted">{t("desktop.reading.emptyBody")}</p>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The desktop view: folders on the left, the conversations in the middle and
+ * the open one on the right, in the same look as the phone view. The open
+ * conversation is in the address (?id=), so a link or a notification opens it.
+ */
+export function DesktopMail() {
+	const router = useRouter();
+	const { openComposer } = useCompose();
+	const searchParams = useSearchParams();
+	const selectedId = desktopMessageId(searchParams.toString());
+	const [section, setSection] = useState<Section>("mail");
+	const [box, setBoxState] = useState<MobileBox>(storedBox);
+
+	function setBox(next: MobileBox) {
+		setSection("mail");
+		setBoxState(next);
+		try {
+			sessionStorage.setItem(BOX_KEY, JSON.stringify(next));
+		} catch {
+			// Private storage off: the choice lasts until the window closes.
+		}
+	}
+
+	function open(id: string | null) {
+		router.replace(desktopHref(id, searchParams.toString()), { scroll: false });
+	}
+
+	// The app's "Redactar" shortcut opens here with ?compose=1.
+	const wantsComposer = searchParams.get("compose") === "1";
+	useEffect(() => {
+		if (!wantsComposer) return;
+		openComposer();
+		router.replace(desktopHref(selectedId), { scroll: false });
+	}, [wantsComposer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+	// Escape closes the open conversation, unless a dialog or field has the key.
+	useEffect(() => {
+		function onKey(event: KeyboardEvent) {
+			if (event.key !== "Escape" || !selectedId || event.defaultPrevented) return;
+			const target = event.target as HTMLElement | null;
+			if (target?.closest("input, textarea, [contenteditable=true], [role=dialog]")) return;
+			open(null);
+		}
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	});
+
+	return (
+		<div className="grid h-dvh grid-cols-[232px_minmax(300px,360px)_minmax(0,1fr)] overflow-hidden bg-canvas text-fg xl:grid-cols-[256px_420px_minmax(0,1fr)]">
+			<Sidebar section={section} box={box} onSection={setSection} onBox={setBox} />
+			{section === "calendar" ? (
+				<main id="main-content" className="col-span-2 flex min-h-0 justify-center overflow-hidden bg-surface-subtle">
+					<div className="flex min-h-0 w-full max-w-3xl flex-col">
+						<MobileCalendar />
+					</div>
+				</main>
+			) : (
+				<>
+					{/* Keyed by box: another box starts at the top, on its first tab, without a search. */}
+					<MessageList key={`${box.kind}:${box.id}`} box={box} selectedId={selectedId} onOpen={(message) => open(message.id)} />
+					<main id="main-content" className="flex min-h-0 flex-col bg-surface-subtle">
+						{selectedId ? <MobileThread key={selectedId} messageId={selectedId} onClose={() => open(null)} /> : <ReadingPlaceholder />}
+					</main>
+				</>
+			)}
+		</div>
+	);
+}
