@@ -3591,8 +3591,8 @@
 	"proTemplates.announcement": "Anuncio",
 	"proTemplates.quote": "Cotización",
 	"proTemplates.brand": "Tu marca",
-	"proTemplates.name": "Nombre de la empresa",
-	"proTemplates.color": "Color",
+	"proTemplates.name": "Empresa",
+	"proTemplates.color": "Color principal",
 	"proTemplates.logo": "Logo (dirección web)",
 	"proTemplates.logoHint": "Un enlace https a la imagen de tu logo. Vacío muestra tu nombre.",
 	"proTemplates.phone": "Teléfono",
@@ -3603,5 +3603,11 @@
 	"proTemplates.preview": "Vista previa",
 	"proTemplates.cancel": "Cancelar",
 	"proTemplates.use": "Usar plantilla",
-	"proTemplates.replaceConfirm": "¿Reemplazar lo que has escrito con esta plantilla?"
+	"proTemplates.replaceConfirm": "¿Reemplazar lo que has escrito con esta plantilla?",
+	"proTemplates.person": "Tu nombre",
+	"proTemplates.tagline": "Lema o cargo",
+	"proTemplates.taglinePlaceholder": "Ej. Software a medida, apps y hosting",
+	"proTemplates.color2": "Segundo color (nombre y degradado)",
+	"proTemplates.color2None": "Ninguno",
+	"proTemplates.email": "Correo"
 }

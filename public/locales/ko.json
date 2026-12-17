@@ -3561,8 +3561,8 @@
 	"proTemplates.announcement": "Announcement",
 	"proTemplates.quote": "Quote",
 	"proTemplates.brand": "Your brand",
-	"proTemplates.name": "Company name",
-	"proTemplates.color": "Color",
+	"proTemplates.name": "Company",
+	"proTemplates.color": "Main color",
 	"proTemplates.logo": "Logo (web address)",
 	"proTemplates.logoHint": "An https link to your logo image. Empty shows your name instead.",
 	"proTemplates.phone": "Phone",
@@ -3573,5 +3573,11 @@
 	"proTemplates.preview": "Preview",
 	"proTemplates.cancel": "Cancel",
 	"proTemplates.use": "Use template",
-	"proTemplates.replaceConfirm": "Replace what you've written with this template?"
+	"proTemplates.replaceConfirm": "Replace what you've written with this template?",
+	"proTemplates.person": "Your name",
+	"proTemplates.tagline": "Tagline or role",
+	"proTemplates.taglinePlaceholder": "E.g. Custom software, apps and hosting",
+	"proTemplates.color2": "Second color (name and gradient)",
+	"proTemplates.color2None": "None",
+	"proTemplates.email": "Email"
 }
