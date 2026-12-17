@@ -3558,6 +3558,7 @@
 	"mobile.accounts.switchFailed": "Esa cuenta necesita que entres otra vez.",
 	"home.downloadApp": "Descargar app",
 	"home.downloadAndroid": "Descargar para Android",
+	"home.downloadWindows": "Descargar para Windows",
 	"home.androidNote": "Android 8 o superior. iPhone muy pronto.",
 	"home.phoneAlt": "La bandeja de {app} en un teléfono",
 	"home.notifyTitle": "Nuevo correo",

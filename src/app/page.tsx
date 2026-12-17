@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { Button } from "@/design-system";
-import { ArrowRight, CheckCircle2, Download, Mail, Smartphone } from "@/components/icons";
+import { ArrowRight, CheckCircle2, Download, Mail, Monitor, Smartphone } from "@/components/icons";
 import { getServerTranslator } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/cloudflare";
@@ -14,7 +14,7 @@ import { getHomeBranding } from "./home-server-utils";
 import { HomeAuthProvider } from "./home-auth";
 import { HomeHeaderActions } from "./home-header-actions";
 import { HomeHeroActions } from "./home-hero-actions";
-import { ANDROID_DOWNLOAD_PATH, CONTACT_HREF, SOURCE_CODE_URL, homeFeatures, installSteps } from "./utils";
+import { ANDROID_DOWNLOAD_PATH, CONTACT_HREF, WINDOWS_DOWNLOAD_PATH, SOURCE_CODE_URL, homeFeatures, installSteps } from "./utils";
 
 export const dynamic = "force-dynamic";
 
@@ -167,12 +167,20 @@ export default async function HomePage() {
 								<img src={iconSrc} width={64} height={64} alt="" className="h-16 w-16 rounded-2xl" />
 								<h2 className="mt-6 text-3xl font-semibold tracking-tight">{t("home.downloadTitle")}</h2>
 								<p className="mt-3 max-w-md leading-relaxed opacity-80">{t("home.downloadBody", { app })}</p>
-								<Button size="lg" asChild className="mt-6 rounded-full px-6 max-sm:w-full">
-									<a href={ANDROID_DOWNLOAD_PATH}>
-										<Download className="h-5 w-5" />
-										{t("home.downloadAndroid")}
-									</a>
-								</Button>
+								<div className="mt-6 flex flex-wrap gap-3">
+									<Button size="lg" asChild className="rounded-full px-6 max-sm:w-full">
+										<a href={ANDROID_DOWNLOAD_PATH}>
+											<Download className="h-5 w-5" />
+											{t("home.downloadAndroid")}
+										</a>
+									</Button>
+									<Button size="lg" variant="ghost" asChild className="rounded-full border border-current px-6 text-canvas hover:bg-canvas/10 max-sm:w-full">
+										<a href={WINDOWS_DOWNLOAD_PATH}>
+											<Monitor className="h-5 w-5" />
+											{t("home.downloadWindows")}
+										</a>
+									</Button>
+								</div>
 								<p className="mt-3 text-sm opacity-70">{t("home.androidNote")}</p>
 							</div>
 							<div className="flex flex-col gap-6 sm:flex-row sm:items-center lg:flex-col lg:items-start xl:flex-row xl:items-center">

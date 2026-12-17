@@ -21,7 +21,8 @@ import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, 
 import type { Message } from "@/hooks/types";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
-import { desktopHref, desktopMessageId, rangeBetween } from "./desktop-utils";
+import { desktopHref, desktopMessageId, parseMailto, rangeBetween } from "./desktop-utils";
+import { prepareNewDraft } from "@/components/message-actions/utils";
 import { markBoxRead } from "./mark-box-read";
 import { useInstallPrompt } from "./use-install-prompt";
 
@@ -488,7 +489,8 @@ function ReadingPlaceholder() {
  */
 export function DesktopMail() {
 	const router = useRouter();
-	const { openComposer } = useCompose();
+	const { t } = useLanguage();
+	const { openComposer, openPreparedDraft, showNotice } = useCompose();
 	const searchParams = useSearchParams();
 	const selectedId = desktopMessageId(searchParams.toString());
 	const [section, setSection] = useState<Section>("mail");
@@ -508,13 +510,32 @@ export function DesktopMail() {
 		router.replace(desktopHref(id, searchParams.toString()), { scroll: false });
 	}
 
-	// The app's "Redactar" shortcut opens here with ?compose=1.
+	// The app's "Redactar" shortcut opens here with ?compose=1; the Windows app hands over mailto: links as ?mailto=.
 	const wantsComposer = searchParams.get("compose") === "1";
+	const mailto = searchParams.get("mailto");
+	const { selectedMailbox, isLoading: mailboxesLoading } = useSelectedMailbox();
 	useEffect(() => {
-		if (!wantsComposer) return;
-		openComposer();
+		if (!wantsComposer && !mailto) return;
+		if (mailto && mailboxesLoading) return;
+		const fields = parseMailto(mailto);
+		if (fields && selectedMailbox && (fields.cc.length || fields.subject || fields.body)) {
+			try {
+				openPreparedDraft(prepareNewDraft({
+					mailboxId: selectedMailbox.id,
+					ownAddress: getMailboxAddress(selectedMailbox),
+					to: fields.to,
+					cc: fields.cc,
+					subject: fields.subject,
+					bodyText: fields.body,
+				}));
+			} catch {
+				showNotice(t("mobile.thread.actionFailed"), { tone: "error" });
+			}
+		} else {
+			openComposer(fields?.to.length ? { to: fields.to } : undefined);
+		}
 		router.replace(desktopHref(selectedId), { scroll: false });
-	}, [wantsComposer]); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [wantsComposer, mailto, mailboxesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Escape closes the open conversation, unless a dialog or field has the key.
 	useEffect(() => {

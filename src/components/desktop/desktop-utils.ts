@@ -69,3 +69,42 @@ export function rangeBetween(order: string[], anchor: string | null, target: str
 	if (start < 0) return [target];
 	return order.slice(Math.min(start, end), Math.max(start, end) + 1);
 }
+
+export type MailtoFields = { to: string[]; cc: string[]; subject: string; body: string };
+
+function splitAddresses(value: string): string[] {
+	return value.split(/[,;]/).map((part) => part.trim()).filter((part) => /^[^\s@<>]+@[^\s@<>]+$/.test(part));
+}
+
+function decode(value: string): string {
+	try {
+		return decodeURIComponent(value.replace(/\+/g, "%2B"));
+	} catch {
+		return value;
+	}
+}
+
+/**
+ * Reads a mailto: link (RFC 6068) the Windows app hands to the desktop view:
+ * the addresses, cc, subject and body. Null when it is not a mailto: link or
+ * names nobody and nothing to write.
+ */
+export function parseMailto(link: string | null | undefined): MailtoFields | null {
+	if (!link || !/^mailto:/i.test(link)) return null;
+	const rest = link.slice("mailto:".length);
+	const mark = rest.indexOf("?");
+	const to = splitAddresses(decode(mark < 0 ? rest : rest.slice(0, mark)));
+	const fields: MailtoFields = { to, cc: [], subject: "", body: "" };
+	if (mark >= 0) {
+		for (const pair of rest.slice(mark + 1).split("&")) {
+			const [rawKey, ...rawValue] = pair.split("=");
+			const key = decode(rawKey ?? "").toLowerCase();
+			const value = decode(rawValue.join("="));
+			if (key === "to") fields.to.push(...splitAddresses(value));
+			else if (key === "cc") fields.cc.push(...splitAddresses(value));
+			else if (key === "subject") fields.subject = value.slice(0, 500);
+			else if (key === "body") fields.body = value.slice(0, 20_000);
+		}
+	}
+	return fields.to.length || fields.cc.length || fields.subject || fields.body ? fields : null;
+}

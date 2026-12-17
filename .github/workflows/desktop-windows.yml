@@ -1,0 +1,67 @@
+name: App Windows (MailDesign)
+
+# Builds the Windows app in desktop/ (Tauri) into an NSIS installer and keeps
+# it as an artifact of the run. A build of cloudflare-adesign also replaces the
+# GitHub release `windows-app`, so the newest installer is always at
+# /releases/download/windows-app/MailDesign-Setup.exe
+# (https://mail.adesign.do/descargar/windows redirects there).
+#
+# The installer is not code-signed yet, so Windows SmartScreen warns on first
+# run ("More info" > "Run anyway").
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    if: github.repository == 'MottyGred/mailflare'
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: npm ci
+      - name: Build the installer
+        run: npx tauri build
+      - name: Collect the installer
+        run: |
+          mkdir -p dist
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          cp src-tauri/target/release/bundle/nsis/*.exe dist/MailDesign-Setup.exe
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MailDesign-Windows-${{ env.APP_VERSION }}-${{ github.run_number }}
+          path: desktop/dist/MailDesign-Setup.exe
+          retention-days: 30
+      - name: Publish the newest installer
+        if: github.ref == 'refs/heads/cloudflare-adesign'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete windows-app --cleanup-tag --yes || true
+          gh release create windows-app dist/MailDesign-Setup.exe \
+            --target "$GITHUB_SHA" \
+            --title "MailDesign para Windows ${APP_VERSION} (${{ github.run_number }})" \
+            --notes "Última versión de la app de Windows de MailDesign. Descarga el instalador y ábrelo; se instala encima de la anterior." \
+            --latest=false

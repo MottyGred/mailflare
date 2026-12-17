@@ -4,6 +4,7 @@ import type { HomeAction, HomeFeature } from "./types";
 
 /** Fixed link to the newest signed Android build (`src/app/descargar/route.ts`). */
 export const ANDROID_DOWNLOAD_PATH = "/descargar";
+export const WINDOWS_DOWNLOAD_PATH = "/descargar/windows";
 
 /** Where people ask for mail on their own domain. Accounts are created by the admin, not signed up for. */
 export const CONTACT_HREF = "mailto:hola@adesign.do?subject=Correo%20MailDesign";

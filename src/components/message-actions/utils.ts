@@ -326,6 +326,20 @@ function prepareDraft(payload: NewDraftPayload, needsServerDraft: boolean, failu
   };
 }
 
+/** A new message with recipients, subject and plain-text body filled in (a mailto: link, for one). */
+export function prepareNewDraft({ mailboxId, ownAddress, to, cc, subject, bodyText }: { mailboxId: string; ownAddress: string; to: string[]; cc: string[]; subject: string; bodyText: string }) {
+  const html = bodyText ? textToHtml(bodyText) : "";
+  return prepareDraft({
+    mailboxId,
+    from: getEmailAddress(ownAddress),
+    to: to.join(", "),
+    cc: cc.length ? cc.join(", ") : undefined,
+    subject,
+    html,
+    text: bodyText,
+  }, false, "Could not create the draft");
+}
+
 export function prepareForwardDraft({ mailboxId, ownAddress, message, bodyText, bodyHtml }: ForwardDraftInput) {
   const html = buildForwardHtml(message, bodyText, bodyHtml);
   return prepareDraft({

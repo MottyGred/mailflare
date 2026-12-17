@@ -3528,6 +3528,7 @@
 	"mobile.accounts.switchFailed": "That account needs you to sign in again.",
 	"home.downloadApp": "Download app",
 	"home.downloadAndroid": "Download for Android",
+	"home.downloadWindows": "Download for Windows",
 	"home.androidNote": "Android 8 or later. iPhone coming soon.",
 	"home.phoneAlt": "The {app} inbox on a phone",
 	"home.notifyTitle": "New message",
