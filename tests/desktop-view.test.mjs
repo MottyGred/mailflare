@@ -22,7 +22,7 @@ await build({
 	logLevel: "silent",
 });
 
-const { DESKTOP_MIN_WIDTH, desktopHref, desktopMessageId, installedPathFor } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+const { DESKTOP_MIN_WIDTH, browserPathFor, desktopHref, desktopMessageId, installedPathFor } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 const wide = DESKTOP_MIN_WIDTH + 400;
 const narrow = DESKTOP_MIN_WIDTH - 1;
 
@@ -62,4 +62,12 @@ test("the open conversation lives in ?id= and only message-shaped ids count", ()
 	assert.equal(desktopHref("m1"), "/escritorio?id=m1");
 	assert.equal(desktopHref("m1", "id=old&settings=appearance&compose=1"), "/escritorio?id=m1&settings=appearance");
 	assert.equal(desktopHref(null, "?settings=appearance"), "/escritorio?settings=appearance");
+});
+
+test("a wide browser tab opens the desktop view; a narrow one keeps its screen", () => {
+	assert.equal(browserPathFor("/inbox", "", wide), "/escritorio");
+	assert.equal(browserPathFor("/inbox/m9", "", wide), "/escritorio?id=m9");
+	assert.equal(browserPathFor("/calendar", "", wide), null);
+	assert.equal(browserPathFor("/inbox", "", narrow), null);
+	assert.equal(browserPathFor("/escritorio", "", narrow), null);
 });

@@ -51,3 +51,12 @@ export function installedPathFor(pathname: string, search: string, width: number
 	}
 	return mobilePathFor(path, search);
 }
+
+/**
+ * Where a computer's browser tab should be instead: wide windows open the
+ * inbox and message links in the desktop view too, without installing.
+ * Narrow tabs (phones, split windows) keep the screen they asked for.
+ */
+export function browserPathFor(pathname: string, search: string, width: number): string | null {
+	return width >= DESKTOP_MIN_WIDTH ? installedPathFor(pathname, search, width) : null;
+}
