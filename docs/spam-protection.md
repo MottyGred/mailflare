@@ -82,4 +82,5 @@ A message matches if it has any of these headers:
 ## Related
 
 - [Promotions](promotions.md)
+- [Automatic sorting](auto-sort.md)
 - [Security notes](security.md)

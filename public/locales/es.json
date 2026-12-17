@@ -3627,5 +3627,18 @@
 	"proTemplates.sectionColors": "Colores",
 	"proTemplates.sectionLogos": "Logos",
 	"proTemplates.sectionContact": "Contacto",
-	"proTemplates.edit": "Editar"
+	"proTemplates.edit": "Editar",
+	"autoSort.title": "Clasificación automática",
+	"autoSort.description": "Mueve el correo recibido de todos los buzones a las carpetas Promociones, Redes sociales y Notificaciones. El correo de personas con las que te escribes, de tus propios dominios y las respuestas se quedan en la bandeja de entrada.",
+	"autoSort.enabled": "Clasificar el correo nuevo automáticamente",
+	"autoSort.enabledHint": "Se aplica a todos los buzones de todas las cuentas. Las promociones y las redes sociales llegan sin notificación.",
+	"autoSort.existing": "Correo existente",
+	"autoSort.existingHint": "Revisa la bandeja de entrada de todos los buzones: el correo que nunca pasó por el filtro de spam (como el importado) se revisa primero y luego se ordena en las carpetas.",
+	"autoSort.run": "Ordenar correo existente",
+	"autoSort.running": "Ordenando…",
+	"autoSort.progress": "Revisados {scanned}: {spam} a spam, {promotions} a Promociones, {social} a Redes sociales, {notifications} a Notificaciones…",
+	"autoSort.done": "Listo. Revisados {scanned}: {spam} a spam, {promotions} a Promociones, {social} a Redes sociales, {notifications} a Notificaciones.",
+	"autoSort.loadFailed": "No se pudo cargar la clasificación automática.",
+	"autoSort.saveFailed": "No se pudo guardar la clasificación automática.",
+	"autoSort.runFailed": "El ordenado se detuvo. Inténtalo de nuevo para continuar."
 }

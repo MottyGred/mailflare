@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AutoSortCard } from "@/components/admin/auto-sort-card";
 import { ExternalLink } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,8 @@ export default function SpamFilterSettingsPage() {
 		<div><h1 className="text-2xl md:text-3xl font-medium text-neutral-900">{t("spamFilter.title")}</h1><p className="mt-2 text-sm text-neutral-500">{t("spamFilter.description")}</p></div>
 		{loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
 		{settings && !settings.available && <p role="status" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{t("spamFilter.needsUpdate")}</p>}
+
+		<AutoSortCard />
 
 		<Card className="rounded-3xl border-0 bg-white p-6">
 			<CardHeader className="py-0"><CardTitle>{t("spamFilter.blocklists")}</CardTitle><CardDescription>{t("spamFilter.blocklistsHint")}</CardDescription></CardHeader>

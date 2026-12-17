@@ -3597,5 +3597,18 @@
 	"proTemplates.sectionColors": "Colors",
 	"proTemplates.sectionLogos": "Logos",
 	"proTemplates.sectionContact": "Contact",
-	"proTemplates.edit": "Edit"
+	"proTemplates.edit": "Edit",
+	"autoSort.title": "Automatic sorting",
+	"autoSort.description": "Moves received mail in every mailbox to the Promotions, Social networks and Notifications folders. Mail from people you write to, your own domains and replies stays in the inbox.",
+	"autoSort.enabled": "Sort new mail automatically",
+	"autoSort.enabledHint": "Applies to every mailbox of every account. Promotions and social mail arrive without a notification.",
+	"autoSort.existing": "Existing mail",
+	"autoSort.existingHint": "Checks the inbox of every mailbox: mail that was never spam-checked (such as imported mail) is checked first, then sorted into the folders.",
+	"autoSort.run": "Sort existing mail",
+	"autoSort.running": "Sorting…",
+	"autoSort.progress": "Checked {scanned}: {spam} to spam, {promotions} to Promotions, {social} to Social networks, {notifications} to Notifications…",
+	"autoSort.done": "Done. Checked {scanned}: {spam} to spam, {promotions} to Promotions, {social} to Social networks, {notifications} to Notifications.",
+	"autoSort.loadFailed": "Could not load automatic sorting.",
+	"autoSort.saveFailed": "Could not save automatic sorting.",
+	"autoSort.runFailed": "Sorting stopped. Try again to continue."
 }
