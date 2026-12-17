@@ -59,8 +59,8 @@ export async function POST(request: Request) {
 	const userId = newId("usr");
 	await db.insert(users).values({
 		id: userId,
-		// Opening a message must not tell the sender; the column default predates this and stays "allow".
-		remoteContentMode: "ask",
+		// This installation loads remote content by default (spam never loads it); users can switch to "ask" in Settings.
+		remoteContentMode: "allow",
 		email,
 		resetEmail: firstRunParsed.data.resetEmail,
 		passwordHash: usePasskey ? PASSWORDLESS_PASSWORD_HASH : hashPassword(password!),

@@ -72,7 +72,7 @@ export async function createAccountResponse(env: CloudflareEnv, actor: AccountAd
 	try {
 		const accountInsert = db.insert(users).values({
 			id: userId, email, passwordHash: hashPassword(input.password), name: username,
-			role: input.role, createdByUserId: adminUserId, remoteContentMode: "ask",
+			role: input.role, createdByUserId: adminUserId, remoteContentMode: "allow",
 		}).returning();
 		const mailboxInsert = db.insert(mailboxes).values(mailbox);
 		// Seven bound columns per alias — the four fields below plus the
