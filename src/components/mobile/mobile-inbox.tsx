@@ -10,6 +10,7 @@ import { Button, EmptyState, IconButton, Spinner } from "@/design-system";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { Message } from "@/hooks/types";
+import { MailAssistantButton } from "@/components/agent/mail-assistant";
 import { MobileAccountMenu } from "./mobile-account-menu";
 import { MobileFolderSheet, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "./mobile-folder-sheet";
 import { MobileMessageRow } from "./mobile-message-row";
@@ -122,6 +123,7 @@ export function MobileInbox() {
 					<IconButton aria-label={t("mobile.inbox.refresh")} onClick={() => { setNow(new Date()); void list.refetch(); }}>
 						<RefreshCw className={cn("h-5 w-5", list.isRefetching && "animate-spin")} />
 					</IconButton>
+					<MailAssistantButton layout="phone" />
 					<MobileAccountMenu />
 				</div>
 				<div className="mt-3 flex items-center gap-2 overflow-x-auto">

@@ -53,7 +53,7 @@ export const emailToolDescriptions: Record<EmailToolName, string> = {
 	list_emails: "List email metadata in a mailbox folder with pagination. Omit cursor or set it to null for the first page; use the returned nextCursor for subsequent pages.",
 	get_email: "Read one email and its attachment metadata without marking it read.",
 	get_thread: "Read the recent conversation containing an email before drafting a reply.",
-	search_emails: "Search email subject and body in this mailbox.",
+	search_emails: "Search email subject and body in this mailbox. Operators: from:, to:, subject:, is:unread, is:read, is:starred, has:attachment, category:promotions, label:<name>, after:YYYY-MM-DD, before:YYYY-MM-DD.",
 	draft_email: "Save a new email draft. This never sends.",
 	draft_reply: "Save a reply draft with recipients and threading derived from the source email. This never sends.",
 	edit_draft: "Update a draft created by the assistant in the selected mailbox. First read it with get_email to get its current revision and attachment IDs. Can change sender, recipients, subject, body, requested schedule, and copy or remove attachments from accessible emails. Use an ISO 8601 send time with timezone offset; null clears it. This never sends or schedules delivery by itself. In chat the edit is only proposed and applies after the user approves it.",

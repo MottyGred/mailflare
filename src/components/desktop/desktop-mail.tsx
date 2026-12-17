@@ -14,6 +14,7 @@ import { MobileMessageRow } from "@/components/mobile/mobile-message-row";
 import { CLASSIC_VIEW_KEY } from "@/components/mobile/mobile-redirect";
 import { MobileThread } from "@/components/mobile/mobile-thread";
 import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
+import { MailAssistantButton } from "@/components/agent/mail-assistant";
 import { useMobileActions } from "@/components/mobile/use-mobile-actions";
 import { postJson, useMobileCounts, useMobileFolders, useMobileMessages, useRefreshMail } from "@/components/mobile/use-mobile-data";
 import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, IconButton, Input, Spinner, Tooltip } from "@/design-system";
@@ -359,6 +360,7 @@ function MessageList({ box, selectedId, onOpen }: {
 					<IconButton aria-label={t("mobile.inbox.refresh")} onClick={() => { setNow(new Date()); void list.refetch(); }}>
 						<RefreshCw className={cn("h-5 w-5", list.isRefetching && "animate-spin")} />
 					</IconButton>
+					<MailAssistantButton layout="desktop" />
 				</div>
 				{selecting ? (
 					<div role="toolbar" aria-label={t("desktop.select.toolbar")} className="mobile-pop mt-2 flex items-center gap-0.5 rounded-2xl bg-accent-tint p-1 pl-3">

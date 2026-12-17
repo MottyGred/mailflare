@@ -116,8 +116,12 @@ export function AgentPendingActions({ item, onApproveAction, approvingId }: Pick
 	if (proposal?.status !== "pending_approval" || draftFromToolContent(item.content)) return null;
 	if (isAgentChangeAction(proposal.action)) return <div className="space-y-2 text-xs">
 		<p className="font-medium">{t(`agent.action.${proposal.action}`)}</p>
+		{proposal.action === "organize_emails" && proposal.changes && <>
+			<p>{t("agent.organize.summary", { count: Number(proposal.changes.willChange ?? 0), total: Number(proposal.changes.matching ?? 0), destination: String(proposal.changes.destination ?? "") })}</p>
+			<p className="text-fg-muted">{t("agent.organize.examples")}</p>
+		</>}
 		{proposal.emails && <ul className="space-y-1">{proposal.emails.map((email) => <li key={email.id}><AgentEmailLink email={email} className="font-medium underline" /></li>)}</ul>}
-		<pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3">{JSON.stringify(proposal.changes, null, 2)}</pre>
+		{proposal.action !== "organize_emails" && <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3">{JSON.stringify(proposal.changes, null, 2)}</pre>}
 		<div className="flex justify-end"><Button type="button" size="sm" disabled={!item.recordId || approvingId === item.id} onClick={() => onApproveAction(item)}>{approvingId === item.id ? t("agent.activity.approving") : t("agent.action.approve")}</Button></div>
 	</div>;
 	if (proposal.action === "mcp_call_tool") return <div className="space-y-2 text-xs">
