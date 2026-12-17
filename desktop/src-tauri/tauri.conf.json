@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schema.tauri.app/config/2",
 	"productName": "MailDesign",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"identifier": "do.adesign.maildesign",
 	"build": {
 		"frontendDist": "https://mail.adesign.do/escritorio"

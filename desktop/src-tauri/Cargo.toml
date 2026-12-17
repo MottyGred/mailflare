@@ -1,6 +1,6 @@
 [package]
 name = "maildesign"
-version = "1.0.0"
+version = "1.0.1"
 description = "MailDesign for Windows"
 authors = ["ADesign"]
 license = "AGPL-3.0-only"
@@ -25,6 +25,9 @@ tauri-plugin-window-state = "2.5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 url = "2"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }
 
 [profile.release]
 codegen-units = 1

@@ -1923,7 +1923,7 @@ dependencies = [
 
 [[package]]
 name = "maildesign"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1936,6 +1936,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-window-state",
  "url",
+ "windows",
 ]
 
 [[package]]

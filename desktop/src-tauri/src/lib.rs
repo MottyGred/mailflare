@@ -129,6 +129,7 @@ fn build_window(app: &AppHandle, start: Url, hidden: bool) -> tauri::Result<Webv
 	let mailto_app = app.clone();
 	WebviewWindowBuilder::new(app, "main", WebviewUrl::External(start))
 		.title("MailDesign")
+		.theme(Some(tauri::Theme::Light))
 		.inner_size(1280.0, 820.0)
 		.min_inner_size(480.0, 560.0)
 		.center()
@@ -157,6 +158,26 @@ fn build_window(app: &AppHandle, start: Url, hidden: bool) -> tauri::Result<Webv
 		.build()
 }
 
+/// Paints the title bar white with dark text, like the app, instead of the Windows accent colour
+/// (which colours title bars when "Show accent colour on title bars" is on). Windows 11 only; older
+/// versions ignore it and keep their own bar.
+#[cfg(windows)]
+fn paint_title_bar(window: &WebviewWindow) {
+	use std::ffi::c_void;
+	use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR};
+
+	// COLORREF is 0x00BBGGRR.
+	const CAPTION: u32 = 0x00FF_FFFF;
+	const TEXT: u32 = 0x0017_1717;
+	const BORDER: u32 = 0x00E5_E5E5;
+	let Ok(hwnd) = window.hwnd() else { return };
+	for (attribute, colour) in [(DWMWA_CAPTION_COLOR, CAPTION), (DWMWA_TEXT_COLOR, TEXT), (DWMWA_BORDER_COLOR, BORDER)] {
+		unsafe {
+			let _ = DwmSetWindowAttribute(hwnd, attribute, &colour as *const u32 as *const c_void, std::mem::size_of::<u32>() as u32);
+		}
+	}
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
 	tauri::Builder::default()
@@ -179,7 +200,11 @@ pub fn run() {
 				.map(|mailto| compose_url(mailto))
 				.unwrap_or_else(|| Url::parse(START_URL).expect("start URL"));
 
-			build_window(&handle, start, hidden)?;
+			let window = build_window(&handle, start, hidden)?;
+			#[cfg(windows)]
+			paint_title_bar(&window);
+			#[cfg(not(windows))]
+			let _ = window;
 			build_tray(&handle)?;
 
 			// The installer registers mailto:; this keeps it registered for a copy run without installing.
