@@ -105,7 +105,7 @@ function websiteLabel(value: string): string {
 function logoOrName(brand: ProBrand, onColor: boolean): string {
 	const logo = safeLogoUrl(brand.logoUrl);
 	const name = escapeHtml(brand.name.trim() || brand.person.trim() || " ");
-	if (logo) return `<img src="${escapeHtml(logo)}" alt="${name}" height="40" style="display:block;height:40px;max-width:220px;border:0">`;
+	if (logo) return `<img src="${escapeHtml(logo)}" alt="${name}" height="40" style="display:block;height:40px;width:auto;max-width:100%;border:0">`;
 	return `<span style="${FONT};font-size:22px;font-weight:bold;letter-spacing:-0.3px;color:${onColor ? "#ffffff" : safeColor(brand.color)}">${name}</span>`;
 }
 
@@ -117,7 +117,8 @@ function contactItem(icon: ProIcon, text: string, href: string, origin: string):
 	const image = origin ? `<img src="${origin}/email-icons/${icon}.png" width="14" height="14" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:5px">` : "";
 	const label = `<span style="vertical-align:middle;color:${MUTED}">${escapeHtml(text)}</span>`;
 	const inner = href ? `<a href="${escapeHtml(href)}" style="text-decoration:none;color:${MUTED};${FONT};font-size:12px">${image}${label}</a>` : `<span style="${FONT};font-size:12px;color:${MUTED}">${image}${label}</span>`;
-	return `<td valign="middle" style="padding:0 14px 4px 0;white-space:nowrap">${inner}</td>`;
+	// Inline blocks, not table cells: on a narrow screen the items wrap onto new lines instead of widening the email.
+	return `<span style="display:inline-block;margin:0 14px 6px 0;white-space:nowrap">${inner}</span>`;
 }
 
 function telHref(phone: string): string {
@@ -155,18 +156,18 @@ function footer(brand: ProBrand, background: string, origin: string): string {
 		websiteHref(brand.website) ? contactItem("web", websiteLabel(brand.website), websiteHref(brand.website), origin) : "",
 		brand.email.trim() ? contactItem("mail", brand.email.trim(), mailHref(brand.email), origin) : "",
 	].filter(Boolean).join("");
-	const address = brand.address.trim() ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${contactItem("map", brand.address.trim(), "", origin)}</tr></table>` : "";
+	const address = brand.address.trim() ? `<div>${contactItem("map", brand.address.trim(), "", origin).replace("white-space:nowrap", "white-space:normal")}</div>` : "";
 	const note = brand.note.trim() ? `<p style="margin:10px 0 0;${FONT};font-size:11px;line-height:15px;color:#94a3b8">${escapeHtml(brand.note.trim())}</p>` : "";
 	const rows = [
 		logoCell || identityCell ? `<tr>${logoCell}${identityCell}</tr>` : "",
 		`<tr><td colspan="${columns}" style="padding:10px 0 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;max-width:360px"><tr>${bar}</tr></table></td></tr>`,
-		contacts || address ? `<tr><td colspan="${columns}" style="padding:0">${contacts ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${contacts}</tr></table>` : ""}${address}</td></tr>` : "",
+		contacts || address ? `<tr><td colspan="${columns}" style="padding:0">${contacts ? `<div style="line-height:16px">${contacts}</div>` : ""}${address}</td></tr>` : "",
 	].join("");
-	return `<tr><td style="padding:24px 32px;background:${background}"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${rows}</table>${note}</td></tr>`;
+	return `<tr><td style="padding:24px;background:${background}"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse">${rows}</table>${note}</td></tr>`;
 }
 
 function frame(rows: string): string {
-	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;background:#ffffff;border:1px solid #e2e8f0">${rows}</table><p><br></p>`;
+	return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;table-layout:fixed;background:#ffffff;border:1px solid #e2e8f0;word-wrap:break-word">${rows}</table><p><br></p>`;
 }
 
 const GREETING = "Hola [Nombre],";
@@ -189,42 +190,42 @@ export function renderProTemplate(id: ProTemplateId, brand: ProBrand, assetOrigi
 	switch (id) {
 		case "classic":
 			return frame(
-				`<tr><td style="padding:24px 32px;border-bottom:3px solid ${color}">${logoOrName(brand, false)}</td></tr>`
-				+ `<tr><td style="padding:32px">${standardBody(brand)}</td></tr>`
+				`<tr><td style="padding:24px;border-bottom:3px solid ${color}">${logoOrName(brand, false)}</td></tr>`
+				+ `<tr><td style="padding:28px 24px">${standardBody(brand)}</td></tr>`
 				+ footer(brand, "#f8fafc", origin),
 			);
 		case "band":
 			return frame(
-				`<tr><td style="padding:28px 32px;background:${color}">${logoOrName(brand, true)}</td></tr>`
-				+ `<tr><td style="padding:32px">${standardBody(brand)}</td></tr>`
+				`<tr><td style="padding:24px;background:${color}">${logoOrName(brand, true)}</td></tr>`
+				+ `<tr><td style="padding:28px 24px">${standardBody(brand)}</td></tr>`
 				+ footer(brand, "#f1f5f9", origin),
 			);
 		case "minimal":
 			return frame(
 				`<tr><td style="height:4px;line-height:4px;font-size:0;background:${color}">&nbsp;</td></tr>`
-				+ `<tr><td style="padding:28px 32px 8px">${logoOrName(brand, false)}</td></tr>`
-				+ `<tr><td style="padding:16px 32px 28px">${standardBody(brand)}</td></tr>`
+				+ `<tr><td style="padding:28px 24px 8px">${logoOrName(brand, false)}</td></tr>`
+				+ `<tr><td style="padding:16px 24px 28px">${standardBody(brand)}</td></tr>`
 				+ footer(brand, "#ffffff", origin),
 			);
 		case "announcement": {
 			const href = websiteHref(brand.website) || "https://";
 			return frame(
-				`<tr><td style="padding:24px 32px;background:${color}">${logoOrName(brand, true)}</td></tr>`
-				+ `<tr><td style="padding:36px 32px 8px"><h1 style="margin:0;${FONT};font-size:26px;line-height:1.25;color:#0f172a">Título de tu anuncio</h1></td></tr>`
-				+ `<tr><td style="padding:16px 32px 8px">${paragraph(GREETING)}${paragraph("Cuéntale a tus clientes la novedad en dos o tres frases claras: qué es, por qué les sirve y qué deben hacer.")}</td></tr>`
-				+ `<tr><td style="padding:0 32px 32px"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:${color};${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">Ver más</a></td></tr>`
+				`<tr><td style="padding:24px;background:${color}">${logoOrName(brand, true)}</td></tr>`
+				+ `<tr><td style="padding:32px 24px 8px"><h1 style="margin:0;${FONT};font-size:26px;line-height:1.25;color:#0f172a">Título de tu anuncio</h1></td></tr>`
+				+ `<tr><td style="padding:16px 24px 8px">${paragraph(GREETING)}${paragraph("Cuéntale a tus clientes la novedad en dos o tres frases claras: qué es, por qué les sirve y qué deben hacer.")}</td></tr>`
+				+ `<tr><td style="padding:0 24px 28px"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 24px;border-radius:8px;background:${color};${FONT};font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none">Ver más</a></td></tr>`
 				+ footer(brand, "#f8fafc", origin),
 			);
 		}
 		case "quote": {
-			const cell = `padding:10px 12px;border-bottom:1px solid #e2e8f0;${FONT};font-size:14px;color:${TEXT}`;
-			const head = `padding:10px 12px;background:#f1f5f9;${FONT};font-size:12px;font-weight:bold;text-transform:uppercase;color:${MUTED}`;
+			const cell = `padding:10px 8px;border-bottom:1px solid #e2e8f0;${FONT};font-size:14px;color:${TEXT}`;
+			const head = `padding:10px 8px;background:#f1f5f9;${FONT};font-size:12px;font-weight:bold;text-transform:uppercase;color:${MUTED}`;
 			const row = (concept: string, qty: string, price: string) => `<tr><td style="${cell}">${concept}</td><td style="${cell};text-align:center">${qty}</td><td style="${cell};text-align:right">${price}</td></tr>`;
 			return frame(
-				`<tr><td style="padding:24px 32px;border-bottom:3px solid ${color}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td>${logoOrName(brand, false)}</td><td style="text-align:right;${FONT};font-size:13px;color:${MUTED}">Cotización N.º [000]<br>Fecha: [dd/mm/aaaa]</td></tr></table></td></tr>`
-				+ `<tr><td style="padding:32px 32px 8px">${paragraph(GREETING)}${paragraph("Gracias por tu interés. Te compartimos la cotización solicitada:")}</td></tr>`
-				+ `<tr><td style="padding:0 32px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td style="${head}">Concepto</td><td style="${head};text-align:center">Cant.</td><td style="${head};text-align:right">Precio</td></tr>${row("Servicio o producto", "1", "RD$ 0.00")}${row("Servicio o producto", "1", "RD$ 0.00")}<tr><td colspan="2" style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:#0f172a;text-align:right">Total</td><td style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:${color};text-align:right">RD$ 0.00</td></tr></table></td></tr>`
-				+ `<tr><td style="padding:0 32px 32px">${paragraph("Esta cotización es válida por 15 días. Quedamos atentos a cualquier pregunta.")}${signoff()}</td></tr>`
+				`<tr><td style="padding:24px 24px 18px;border-bottom:3px solid ${color};font-size:0"><div style="display:inline-block;vertical-align:middle;width:100%;max-width:300px;margin-bottom:6px">${logoOrName(brand, false)}</div><div style="display:inline-block;vertical-align:middle;width:100%;max-width:240px;margin-bottom:6px;${FONT};font-size:13px;line-height:18px;color:${MUTED}">Cotización N.º [000]<br>Fecha: [dd/mm/aaaa]</div></td></tr>`
+				+ `<tr><td style="padding:28px 24px 8px">${paragraph(GREETING)}${paragraph("Gracias por tu interés. Te compartimos la cotización solicitada:")}</td></tr>`
+				+ `<tr><td style="padding:0 24px 24px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr><td style="${head}">Concepto</td><td style="${head};text-align:center">Cant.</td><td style="${head};text-align:right">Precio</td></tr>${row("Servicio o producto", "1", "RD$ 0.00")}${row("Servicio o producto", "1", "RD$ 0.00")}<tr><td colspan="2" style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:#0f172a;text-align:right">Total</td><td style="padding:12px;${FONT};font-size:15px;font-weight:bold;color:${color};text-align:right">RD$ 0.00</td></tr></table></td></tr>`
+				+ `<tr><td style="padding:0 24px 28px">${paragraph("Esta cotización es válida por 15 días. Quedamos atentos a cualquier pregunta.")}${signoff()}</td></tr>`
 				+ footer(brand, "#f8fafc", origin),
 			);
 		}
