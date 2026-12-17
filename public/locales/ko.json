@@ -3470,6 +3470,7 @@
 	"mobile.thread.unstar": "Remove star",
 	"mobile.thread.trash": "Delete",
 	"mobile.thread.trashed": "Conversation deleted",
+	"mobile.drafts.deleted": "임시 보관 메일이 삭제됨",
 	"mobile.thread.reply": "Reply",
 	"mobile.thread.replyAll": "Reply all",
 	"mobile.thread.forward": "Forward",

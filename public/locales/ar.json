@@ -3563,6 +3563,7 @@
 	"mobile.thread.unstar": "Remove star",
 	"mobile.thread.trash": "Delete",
 	"mobile.thread.trashed": "Conversation deleted",
+	"mobile.drafts.deleted": "تم حذف المسودة",
 	"mobile.thread.reply": "Reply",
 	"mobile.thread.replyAll": "Reply all",
 	"mobile.thread.forward": "Forward",

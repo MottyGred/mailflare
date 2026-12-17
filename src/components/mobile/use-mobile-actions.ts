@@ -6,6 +6,7 @@ import { useCompose } from "@/components/compose/compose-context";
 import { useLanguage } from "@/components/language-provider";
 import type { Message, MessageListResponse } from "@/hooks/types";
 import type { MobileBox } from "./mobile-utils";
+import { authFetch } from "@/lib/auth/client";
 import { postJson, useRefreshMail } from "./use-mobile-data";
 
 type ListCache = InfiniteData<MessageListResponse, number>;
@@ -110,5 +111,20 @@ export function useMobileActions() {
 		refresh();
 	}, [patchRows, refresh, showNotice, t]);
 
-	return { toggleStar, archiveRow, restoreRow, toggleRead, moveRow, move };
+	/**
+	 * Deletes a draft row for good, like the composer's Delete draft button. Drafts never go
+	 * through Trash: putting one back would file it as received mail, so there is no Undo.
+	 */
+	const deleteDraftRow = useCallback(async (message: Message) => {
+		patchRows(new Set([message.id]), () => null);
+		const results = await Promise.all(rowIds(message).map((id) => authFetch(`/api/drafts/${encodeURIComponent(id)}`, { method: "DELETE" })
+			.then((response) => response.ok || response.status === 404)
+			.catch(() => false)));
+		const ok = results.every(Boolean);
+		showNotice(t(ok ? "mobile.drafts.deleted" : "mobile.thread.actionFailed"), { tone: ok ? "success" : "error" });
+		refresh();
+		return ok;
+	}, [patchRows, refresh, showNotice, t]);
+
+	return { toggleStar, archiveRow, restoreRow, toggleRead, moveRow, move, deleteDraftRow };
 }

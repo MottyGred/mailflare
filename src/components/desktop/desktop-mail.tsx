@@ -224,7 +224,7 @@ function MessageList({ box, selectedId, onOpen }: {
 	const searching = query.trim().length > 0;
 	const view = searching ? "search" : promotionsOn && isInbox ? tab : "inbox";
 	const list = useMobileMessages({ view, box, unreadOnly, query: searching ? query.trim() : undefined });
-	const { toggleStar, archiveRow, restoreRow, moveRow, move } = useMobileActions();
+	const { toggleStar, archiveRow, restoreRow, deleteDraftRow, moveRow, move } = useMobileActions();
 	const refresh = useRefreshMail();
 	const { showNotice } = useCompose();
 	const swipeLeft = leftSwipeAction(box);
@@ -441,7 +441,7 @@ function MessageList({ box, selectedId, onOpen }: {
 										selected={message.id === selectedId || !!message.threadMessageIds?.includes(selectedId ?? "")}
 										onSwipeRight={setMoving}
 										swipeLeft={swipeLeft}
-										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
+										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "delete" ? deleteDraftRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
 									/>
 								))}
 							</ul>
