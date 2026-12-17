@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { Button } from "@/design-system";
@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth/cookies";
 import { getEnv } from "@/lib/cloudflare";
 import { getLandingPath } from "@/lib/apps/landing";
 import { LanguageSelector } from "@/components/language-selector";
+import { CLASSIC_VIEW_COOKIE, serverLandingFor } from "@/components/mobile/mobile-redirect";
 import { getHomeBranding } from "./home-server-utils";
 import { HomeAuthProvider } from "./home-auth";
 import { HomeHeaderActions } from "./home-header-actions";
@@ -53,7 +54,15 @@ export default async function HomePage() {
 		downloadQr(),
 	]);
 	// Signed-in users skip the landing page; the inbox restores their last-used mailbox.
-	if (sessionUser && !sessionUser.disabled) redirect(await getLandingPath(getEnv(), sessionUser));
+	// The MailDesign app goes straight to the phone view, so its opening plays once.
+	if (sessionUser && !sessionUser.disabled) {
+		const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
+		redirect(serverLandingFor(
+			await getLandingPath(getEnv(), sessionUser),
+			requestHeaders.get("user-agent"),
+			requestCookies.get(CLASSIC_VIEW_COOKIE)?.value,
+		));
+	}
 
 	// Render the signed-in account from the server response so the header does not
 	// wait for hydration and an /api/auth/me round trip before showing it.

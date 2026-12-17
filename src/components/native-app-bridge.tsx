@@ -34,6 +34,12 @@ export function NativeAppBridge() {
 		if (target) router.replace(target);
 	}, [pathname, router]);
 
+	// The page is painted by now (the server HTML already shows the opening), so the phone's launch screen goes at
+	// once instead of covering the opening for a fixed time and making the start look like two loads.
+	useEffect(() => {
+		nativeRuntime()?.hideLaunchScreen();
+	}, []);
+
 	useEffect(() => {
 		const runtime = nativeRuntime();
 		const push = runtime?.push;

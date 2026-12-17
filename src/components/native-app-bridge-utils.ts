@@ -17,6 +17,8 @@ export type NativeRuntime = {
 	platform: "android" | "ios";
 	push: NativePushPlugin | null;
 	deviceModel: () => Promise<string>;
+	/** Takes down the phone's own launch screen (icon on white). */
+	hideLaunchScreen: () => void;
 };
 
 type CapacitorGlobal = {
@@ -33,12 +35,16 @@ export function nativeRuntime(): NativeRuntime | null {
 	if (platform !== "android" && platform !== "ios") return null;
 	const plugins = capacitor.Plugins ?? {};
 	const device = plugins.Device as { getInfo?: () => Promise<{ model?: string; name?: string }> } | undefined;
+	const splash = plugins.SplashScreen as { hide?: (options?: { fadeOutDuration?: number }) => Promise<void> } | undefined;
 	return {
 		platform,
 		push: (plugins.PushNotifications as NativePushPlugin | undefined) ?? null,
 		deviceModel: async () => {
 			const info = await device?.getInfo?.().catch(() => null);
 			return (info?.name || info?.model || (platform === "ios" ? "iPhone" : "Android")).slice(0, 60);
+		},
+		hideLaunchScreen: () => {
+			void splash?.hide?.({ fadeOutDuration: 150 })?.catch(() => undefined);
 		},
 	};
 }

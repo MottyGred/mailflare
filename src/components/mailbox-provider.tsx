@@ -13,6 +13,7 @@ import {
 	clearMailboxesCache,
 	fetchMailboxOptions,
 	isIdentityMailbox,
+	pickSelectedMailbox,
 	SELECTED_MAILBOX_STORAGE_KEY,
 } from "./mailbox-provider-utils";
 import {
@@ -78,18 +79,10 @@ export function MailboxProvider({ children }: { children: ReactNode }) {
 				setMailboxes(items);
 
 				const storedId = localStorage.getItem(SELECTED_MAILBOX_STORAGE_KEY);
-				if (storedId) {
-					const found = items.find((mb) => mb.id === storedId);
-					if (found) {
-						setSelectedMailboxState(found);
-						return;
-					}
-				}
-
-				const primary = items.find((mb) => mb.isPrimary) ?? items[0] ?? null;
-				if (primary) {
-					setSelectedMailboxState(primary);
-					localStorage.setItem(SELECTED_MAILBOX_STORAGE_KEY, primary.id);
+				const mailbox = pickSelectedMailbox(items, storedId);
+				if (mailbox) {
+					setSelectedMailboxState(mailbox);
+					if (mailbox.id !== storedId) localStorage.setItem(SELECTED_MAILBOX_STORAGE_KEY, mailbox.id);
 				}
 			})
 			.catch(() => {})

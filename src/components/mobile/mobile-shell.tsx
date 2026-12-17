@@ -16,7 +16,7 @@ import { MailboxProvider } from "@/components/mailbox-provider";
 import { SettingsModal } from "@/components/settings/settings-modal";
 import { SidebarProvider } from "@/components/sidebar-state";
 import { cn } from "@/lib/utils";
-import { useAppBadgeSync, useMobileUnread } from "./use-mobile-data";
+import { useAppBadgeSync, useLiveMailRefresh, useMobileUnread, warmUpMailView } from "./use-mobile-data";
 
 const TABS = [
 	{ href: "/m", match: (path: string) => path === "/m" || path.startsWith("/m/mail"), icon: Mail, label: "mobile.nav.mail" },
@@ -63,9 +63,17 @@ function BottomNav() {
 
 let shownUserId: string | null = null;
 
-/** The app icon's unread badge follows what is read here. */
+/** The app icon's unread badge follows what is read here, and lists follow new mail as it arrives. */
 function BadgeSync() {
 	useAppBadgeSync();
+	useLiveMailRefresh();
+	return null;
+}
+
+/** Mailboxes and the first inbox page start loading alongside the sign-in check. */
+function WarmUp() {
+	const client = useQueryClient();
+	useEffect(() => warmUpMailView(client), [client]);
 	return null;
 }
 
@@ -93,21 +101,24 @@ function ForgetOnAccountChange() {
  */
 export function MailViewFrame({ children }: { children: ReactNode }) {
 	return (
-		<AuthGuard>
-			<SidebarProvider mobileOverlay>
-				<MailboxProvider>
-					<ComposeProvider>
-						{children}
-						<ForgetOnAccountChange />
-						<BadgeSync />
-						<FloatingComposer />
-						{/* Opened by ?settings=, so settings show over the view instead of leaving it. */}
-						<Suspense fallback={null}><SettingsModal hideButton /></Suspense>
-						<AppToaster />
-					</ComposeProvider>
-				</MailboxProvider>
-			</SidebarProvider>
-		</AuthGuard>
+		<>
+			<WarmUp />
+			<AuthGuard>
+				<SidebarProvider mobileOverlay>
+					<MailboxProvider>
+						<ComposeProvider>
+							{children}
+							<ForgetOnAccountChange />
+							<BadgeSync />
+							<FloatingComposer />
+							{/* Opened by ?settings=, so settings show over the view instead of leaving it. */}
+							<Suspense fallback={null}><SettingsModal hideButton /></Suspense>
+							<AppToaster />
+						</ComposeProvider>
+					</MailboxProvider>
+				</SidebarProvider>
+			</AuthGuard>
+		</>
 	);
 }
 

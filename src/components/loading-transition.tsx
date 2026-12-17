@@ -10,12 +10,27 @@ import { BrandSplash } from "@/components/brand-splash";
 import type { LoadingTransitionProps } from "./loading-transition-types";
 
 const MINIMUM_LOADING_TIME = 600;
+// The app's opening needs this long to draw the envelope and name once; ending sooner cuts it mid-stroke.
+const NATIVE_MINIMUM_LOADING_TIME = 1_250;
 const COMPLETION_TIME = 220;
 // Loads often start in waves, so they must stay finished this long before the splash fills the bar.
 const SETTLE_TIME = 200;
 const MAXIMUM_DATA_WAIT = 10_000;
 const SPLASH_ICON = "/icon-192.png";
 let hasShownInitialLoadingTransition = false;
+// When the splash of this page load first appeared. A guard that mounts while it is still showing (the app moving
+// between two layouts) continues it from here instead of starting a second one.
+let splashStartedAt: number | null = null;
+
+function isNativeApp(): boolean {
+	return typeof document !== "undefined" && document.documentElement.hasAttribute("data-native-app");
+}
+
+// Only loads that have nothing to show yet hold the splash. A refresh of data already on screen (a cached list, a
+// background poll) never keeps it up.
+function isFirstLoad(query: { state: { data: unknown } }): boolean {
+	return query.state.data === undefined;
+}
 
 // The splash is for entering the app: the home page, sign-in, a typed URL, a bookmark or another site. A full page load
 // whose referrer is another page of this app (a "View on calendar" link in an email) is not an entry.
@@ -47,7 +62,8 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 	const { t } = useLanguage();
 	// Always true on the server and first render so hydration matches; corrected before paint below.
 	const [showInitialLoader, setShowInitialLoader] = useState(true);
-	const [startedAt] = useState(() => Date.now());
+	const [resumed] = useState(() => !hasShownInitialLoadingTransition && splashStartedAt !== null);
+	const [startedAt] = useState(() => splashStartedAt ?? Date.now());
 	const [progress, setProgress] = useState(8);
 	const [loaderVisible, setLoaderVisible] = useState(showInitialLoader);
 	const [contentVisible, setContentVisible] = useState(!showInitialLoader);
@@ -58,7 +74,7 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 	const [visibleLoads, setVisibleLoads] = useState(0);
 	const loadingIds = useRef(new Set<string>());
 	const visibleIds = useRef(new Set<string>());
-	const fetchingQueries = useIsFetching();
+	const fetchingQueries = useIsFetching({ predicate: isFirstLoad });
 
 	const reportLoading = useCallback((id: string, loading: boolean, silent = false) => {
 		if (loading) loadingIds.current.add(id);
@@ -77,6 +93,10 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 		setContentVisible(true);
 		setInitialLoadComplete(true);
 	}, []);
+	useLayoutEffect(() => {
+		if (splashAlreadySeen()) return;
+		splashStartedAt ??= startedAt;
+	}, [startedAt]);
 	const canComplete = ready && pageMounted && (dataWaitExpired || (pendingLoads === 0 && fetchingQueries === 0));
 
 	useEffect(() => {
@@ -102,8 +122,9 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 
 	useEffect(() => {
 		if (!canComplete) return;
+		const minimum = isNativeApp() ? NATIVE_MINIMUM_LOADING_TIME : MINIMUM_LOADING_TIME;
 		const remaining = showInitialLoader
-			? Math.max(SETTLE_TIME, MINIMUM_LOADING_TIME - (Date.now() - startedAt))
+			? Math.max(SETTLE_TIME, minimum - (Date.now() - startedAt))
 			: 0;
 		const completeTimer = window.setTimeout(() => setProgress(100), remaining);
 		const revealTimer = window.setTimeout(() => {
@@ -140,6 +161,7 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 				<div
 					role="status"
 					data-leaving={loaderVisible ? undefined : ""}
+					data-resume={resumed ? "" : undefined}
 					className={`splash-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#f6f8fc] transition-opacity duration-300 ${
 						loaderVisible ? "opacity-100" : "pointer-events-none opacity-0"
 					}`}

@@ -827,6 +827,10 @@ html[data-native-app] .splash-overlay[data-leaving] .brand-splash-center { anima
 	animation: brand-splash-sweep 1.1s cubic-bezier(0.6, 0, 0.4, 1) infinite;
 }
 @keyframes brand-splash-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* A second guard that mounts while the opening is still on screen (a move between layouts) picks it up where it is instead of playing it again. */
+html[data-native-app] .splash-overlay[data-resume] .brand-splash { animation: none; clip-path: none; }
+.splash-overlay[data-resume] :is(.brand-splash-mark, .brand-splash-name, .brand-splash-tag, .brand-splash-progress) { animation: none; }
+.splash-overlay[data-resume] .brand-splash-line { animation: none; stroke-dashoffset: 0; }
 
 @media (prefers-reduced-motion: reduce) {
 	.brand-splash-blob, .brand-splash-mark, .brand-splash-name, .brand-splash-tag, .brand-splash-progress, .brand-splash-progress span { animation: none; }

@@ -11,7 +11,7 @@ import { MobileAccountMenu } from "@/components/mobile/mobile-account-menu";
 import { MobileCalendar } from "@/components/mobile/mobile-calendar";
 import { FolderRow, folderBox, MobileFolderSheet, NewFolderForm, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "@/components/mobile/mobile-folder-sheet";
 import { MobileMessageRow } from "@/components/mobile/mobile-message-row";
-import { CLASSIC_VIEW_KEY } from "@/components/mobile/mobile-redirect";
+import { rememberClassicView } from "@/components/mobile/mobile-redirect";
 import { MobileThread } from "@/components/mobile/mobile-thread";
 import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
 import { MailAssistantButton } from "@/components/agent/mail-assistant";
@@ -93,11 +93,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 	};
 
 	function openClassic() {
-		try {
-			sessionStorage.setItem(CLASSIC_VIEW_KEY, "1");
-		} catch {
-			// Without storage the app comes back here on its next start, which is fine.
-		}
+		rememberClassicView();
 		router.push("/inbox");
 	}
 
