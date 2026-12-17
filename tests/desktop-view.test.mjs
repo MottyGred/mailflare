@@ -68,6 +68,8 @@ test("a wide browser tab opens the desktop view; a narrow one keeps its screen",
 	assert.equal(browserPathFor("/inbox", "", wide), "/escritorio");
 	assert.equal(browserPathFor("/inbox/m9", "", wide), "/escritorio?id=m9");
 	assert.equal(browserPathFor("/calendar", "", wide), null);
+	// The public home page stays for visitors in a browser; the server moves signed-in ones.
+	assert.equal(browserPathFor("/", "", wide), null);
 	assert.equal(browserPathFor("/inbox", "", narrow), null);
 	assert.equal(browserPathFor("/escritorio", "", narrow), null);
 });
