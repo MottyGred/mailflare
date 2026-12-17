@@ -198,7 +198,7 @@ export function formatAgentDuration(durationMs: number): string {
 	return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s`;
 }
 
-export const AGENT_CHANGE_TOOL_NAMES = ["star_emails", "snooze_emails", "move_to_folder", "set_follow_up", "create_inbox_rule", "unsubscribe_sender", "save_template", "add_note"] as const;
+export const AGENT_CHANGE_TOOL_NAMES = ["star_emails", "snooze_emails", "move_to_folder", "set_follow_up", "create_inbox_rule", "unsubscribe_sender", "save_template", "add_note", "create_folder", "organize_emails"] as const;
 
 export function isAgentChangeAction(action: string): action is typeof AGENT_CHANGE_TOOL_NAMES[number] {
 	return (AGENT_CHANGE_TOOL_NAMES as readonly string[]).includes(action);
