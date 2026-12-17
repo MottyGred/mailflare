@@ -21,6 +21,8 @@ export type ProBrand = {
 	email: string;
 	/** Public https address of a logo image; empty shows the name instead. */
 	logoUrl: string;
+	/** Public https address of a separate footer logo; empty reuses the header logo. */
+	footerLogoUrl: string;
 	phone: string;
 	address: string;
 	website: string;
@@ -135,7 +137,7 @@ function mailHref(email: string): string {
 function footer(brand: ProBrand, background: string, origin: string): string {
 	const color = safeColor(brand.color);
 	const color2 = safeColor2(brand.color2);
-	const logo = safeLogoUrl(brand.logoUrl);
+	const logo = safeLogoUrl(brand.footerLogoUrl ?? "") || safeLogoUrl(brand.logoUrl);
 	const person = brand.person.trim();
 	const company = brand.name.trim();
 	const tagline = brand.tagline.trim();
@@ -239,6 +241,7 @@ export function defaultBrand(mailbox: { displayName?: string | null; hostname?: 
 		color2: "",
 		email: mailbox?.localPart && mailbox.hostname ? `${mailbox.localPart}@${mailbox.hostname}` : "",
 		logoUrl: "",
+		footerLogoUrl: "",
 		phone: "",
 		address: "",
 		website: mailbox?.hostname ? `www.${mailbox.hostname}` : "",
