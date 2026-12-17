@@ -122,11 +122,12 @@ export function sameBox(a: MobileBox, b: MobileBox): boolean {
 	return a.kind === b.kind && a.id === b.id;
 }
 
-/** What swiping a row left does in `box`: archive from the inbox and folders, put back in the inbox elsewhere. */
-export function leftSwipeAction(box: MobileBox): "archive" | "inbox" | null {
+/** What swiping a row left does in `box`: archive from the inbox and folders, delete a draft, put back in the inbox elsewhere. */
+export function leftSwipeAction(box: MobileBox): "archive" | "inbox" | "delete" | null {
 	if (box.kind === "folder") return "archive";
 	if (box.id === "inbox" || box.id === "starred") return "archive";
 	if (box.id === "archived" || box.id === "spam" || box.id === "trash") return "inbox";
+	if (box.id === "drafts") return "delete";
 	return null;
 }
 

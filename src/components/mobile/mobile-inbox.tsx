@@ -55,7 +55,7 @@ export function MobileInbox() {
 	const view = promotionsOn && isInbox ? tab : "inbox";
 	const [unreadOnly, setUnreadOnly] = useState(false);
 	const list = useMobileMessages({ view, box, unreadOnly });
-	const { toggleStar, archiveRow, restoreRow, moveRow } = useMobileActions();
+	const { toggleStar, archiveRow, restoreRow, deleteDraftRow, moveRow } = useMobileActions();
 	const [moving, setMoving] = useState<Message | null>(null);
 	const swipeLeft = leftSwipeAction(box);
 
@@ -197,7 +197,7 @@ export function MobileInbox() {
 										onToggleStar={toggleStar}
 										onSwipeRight={setMoving}
 										swipeLeft={swipeLeft}
-										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
+										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "delete" ? deleteDraftRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
 									/>
 								))}
 							</ul>

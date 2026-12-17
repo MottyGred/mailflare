@@ -118,7 +118,7 @@ export function MobileThread({ messageId, onClose }: {
 	const client = useQueryClient();
 	const refresh = useRefreshMail();
 	const { mailboxes } = useSelectedMailbox();
-	const { openPreparedDraft, showNotice } = useCompose();
+	const { openPreparedDraft, openDraftComposer, showNotice } = useCompose();
 	const { move } = useMobileActions();
 	const thread = useMobileThread(messageId);
 	const items = useMemo(() => (thread.data?.messages ?? []).filter((message) => message.status !== "draft"), [thread.data]);
@@ -142,6 +142,16 @@ export function MobileThread({ messageId, onClose }: {
 		if (!unreadIds) return;
 		void postJson("/api/messages/bulk", { messageIds: unreadIds.split(","), action: "read" }).then((ok) => { if (ok) refresh(); });
 	}, [unreadIds, refresh]);
+
+	// A draft opened by its address has no conversation to show: hand it to the composer instead
+	// of leaving an empty page whose Delete button can never be pressed.
+	const draftOnly = !!thread.data && items.length === 0 && (thread.data.messages ?? []).some((message) => message.id === messageId && message.status === "draft");
+	useEffect(() => {
+		if (!draftOnly) return;
+		openDraftComposer(messageId);
+		back();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [draftOnly, messageId]);
 
 	function back() {
 		if (onClose) return onClose();

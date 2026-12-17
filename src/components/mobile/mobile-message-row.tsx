@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
-import { Archive, FolderInput, Inbox, Star } from "@/components/icons";
+import { Archive, FolderInput, Inbox, Star, Trash2 } from "@/components/icons";
+import { useCompose } from "@/components/compose/compose-context";
 import { useLanguage } from "@/components/language-provider";
 import { Checkbox, IconButton } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName } from "@/lib/email/address";
@@ -29,7 +30,8 @@ function rowTime(createdAt: string, now: Date): string {
 /**
  * One conversation in a list. Tapping opens it; the star toggles in place.
  * Swiping right past the line asks where to move it; swiping left archives
- * it, or puts it back in the inbox (`swipeLeft` says which).
+ * it, deletes a draft, or puts it back in the inbox (`swipeLeft` says which).
+ * A draft opens in the composer instead of as a conversation.
  */
 export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck }: {
 	message: Message;
@@ -38,7 +40,7 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	onToggleStar: (message: Message) => void;
 	onSwipeRight?: (message: Message) => void;
 	onSwipeLeft?: (message: Message) => void;
-	swipeLeft?: "archive" | "inbox" | null;
+	swipeLeft?: "archive" | "inbox" | "delete" | null;
 	/** Desktop view: opens the conversation beside the list instead of going to its page. */
 	onOpen?: (message: Message) => void;
 	/** Desktop view: this conversation is the one open beside the list. */
@@ -51,6 +53,8 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	onCheck?: (message: Message, range: boolean) => void;
 }) {
 	const { t } = useLanguage();
+	const { openDraftComposer } = useCompose();
+	const isDraft = message.status === "draft";
 	const unread = message.threadUnread != null ? message.threadUnread > 0 : !message.read;
 	const name = senderLabel(message);
 	const [dx, setDx] = useState(0);
@@ -99,9 +103,11 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	return (
 		<li className={cn("mobile-rise relative overflow-hidden", leaving && "transition-opacity duration-200 opacity-0")} style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}>
 			{onSwipeLeft && dx < 0 && (
-				<div className={cn("absolute inset-0 flex items-center justify-end gap-2 px-6 text-sm font-semibold transition-colors", dx <= -SWIPE_COMMIT ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
-					{swipeLeft === "inbox" ? <Inbox className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} /> : <Archive className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />}
-					{t(swipeLeft === "inbox" ? "mobile.swipe.inbox" : "mobile.swipe.archive")}
+				<div className={cn("absolute inset-0 flex items-center justify-end gap-2 px-6 text-sm font-semibold transition-colors", swipeLeft === "delete" ? (dx <= -SWIPE_COMMIT ? "bg-danger text-on-fill" : "bg-danger-tint text-danger") : dx <= -SWIPE_COMMIT ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
+					{swipeLeft === "inbox" ? <Inbox className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />
+						: swipeLeft === "delete" ? <Trash2 className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />
+							: <Archive className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />}
+					{t(swipeLeft === "inbox" ? "mobile.swipe.inbox" : swipeLeft === "delete" ? "mobile.thread.trash" : "mobile.swipe.archive")}
 				</div>
 			)}
 			{onSwipeRight && dx > 0 && (
@@ -142,6 +148,12 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 						if (onCheck && (event.metaKey || event.ctrlKey || event.shiftKey)) {
 							event.preventDefault();
 							onCheck(message, event.shiftKey);
+							return;
+						}
+						// A draft has no conversation to read: it opens in the composer, where it can be sent or deleted.
+						if (isDraft && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+							event.preventDefault();
+							openDraftComposer(message.id);
 							return;
 						}
 						if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey) {

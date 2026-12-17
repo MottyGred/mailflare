@@ -3500,6 +3500,7 @@
 	"mobile.thread.unstar": "Quitar destacado",
 	"mobile.thread.trash": "Eliminar",
 	"mobile.thread.trashed": "Conversación eliminada",
+	"mobile.drafts.deleted": "Borrador eliminado",
 	"mobile.thread.reply": "Responder",
 	"mobile.thread.replyAll": "Responder a todos",
 	"mobile.thread.forward": "Reenviar",
