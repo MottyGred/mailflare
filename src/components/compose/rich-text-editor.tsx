@@ -18,6 +18,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
 import { sanitizeEmailHtml, sanitizeEditorHtml } from "@/lib/email/html";
+import { loadTemplateBrands } from "./template-brand-sync";
 import { trustedTemplateImage } from "./template-image-trust";
 import type { RichTextEditorProps, ToolbarCommand } from "./rich-text-editor-types";
 
@@ -70,6 +71,18 @@ export function RichTextEditor({
 		if (element.innerHTML !== safeValue) element.innerHTML = safeValue;
 		lastEmitted.current = null;
 	}, [value]);
+
+	// Template logos saved on another device become known here; show them if the body is not being edited.
+	useEffect(() => {
+		let cancelled = false;
+		void loadTemplateBrands().then((brands) => {
+			const element = editorRef.current;
+			if (cancelled || !brands || !element || element.contains(document.activeElement)) return;
+			const safeValue = sanitizeEditorHtml(element.innerHTML ? sanitizeEmailHtml(element.innerHTML, { forOutgoing: true }) ?? "" : "", trustedTemplateImage);
+			if (element.innerHTML !== safeValue) element.innerHTML = safeValue;
+		});
+		return () => { cancelled = true; };
+	}, []);
 
 	useEffect(() => {
 		function refresh() {

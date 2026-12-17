@@ -5,6 +5,7 @@ import { Check } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Field, Input } from "@/design-system";
 import { cn } from "@/lib/utils";
+import { saveTemplateBrand, syncTemplateBrand } from "./template-brand-sync";
 import { defaultBrand, parseStoredBrand, PRO_BRAND_COLORS, PRO_BRAND_KEY, PRO_TEMPLATE_IDS, renderProTemplate, type ProBrand, type ProTemplateId } from "./pro-templates-utils";
 
 const BRAND_KEY = PRO_BRAND_KEY;
@@ -100,13 +101,32 @@ function Gallery({ mailbox, onClose, onUse }: {
 	const [selected, setSelected] = useState<ProTemplateId>("classic");
 	const [pane, setPane] = useState<"edit" | "preview">("edit");
 
+	const edited = useRef(false);
+	const mailboxId = mailbox?.id ?? "";
+	const mailboxRef = useRef(mailbox);
+	mailboxRef.current = mailbox;
+
+	// The account's brand from the server, so a change made on another device shows here too.
+	useEffect(() => {
+		if (!mailboxId) return;
+		let cancelled = false;
+		void syncTemplateBrand(mailboxId).then((stored) => {
+			if (!cancelled && stored && !edited.current) setBrand(parseStoredBrand(stored, defaultBrand(mailboxRef.current)));
+		});
+		return () => { cancelled = true; };
+	}, [mailboxId]);
+
 	function update<K extends keyof ProBrand>(key: K, value: ProBrand[K]) {
+		edited.current = true;
 		setBrand((current) => {
 			const next = { ...current, [key]: value };
-			try {
-				localStorage.setItem(storageKey, JSON.stringify(next));
-			} catch {
-				// Private storage off: the brand lasts until the dialog closes.
+			if (mailboxId) saveTemplateBrand(mailboxId, next);
+			else {
+				try {
+					localStorage.setItem(storageKey, JSON.stringify(next));
+				} catch {
+					// Private storage off: the brand lasts until the dialog closes.
+				}
 			}
 			return next;
 		});
