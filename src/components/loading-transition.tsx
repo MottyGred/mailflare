@@ -6,6 +6,7 @@ import { useLanguage } from "@/components/language-provider";
 import { PageLoadingContext } from "@/components/page-loading";
 import { RouteLoadingBar } from "@/components/route-loading-bar";
 import { RouteSkeleton } from "@/components/route-skeleton";
+import { BrandSplash } from "@/components/brand-splash";
 import type { LoadingTransitionProps } from "./loading-transition-types";
 
 const MINIMUM_LOADING_TIME = 600;
@@ -34,7 +35,8 @@ function splashAlreadySeen(): boolean {
 
 // Runs while the server HTML is parsed, before first paint and before hydration, so an in-app full page load never
 // flashes the splash.
-const SPLASH_GUARD_SCRIPT = `try{var r=document.referrer;if(r){var u=new URL(r);if(u.origin===location.origin&&${JSON.stringify(ENTRY_PATHS)}.indexOf(u.pathname)<0)document.documentElement.setAttribute("data-splash-seen","")}}catch(e){}`;
+// Inside the MailDesign app (Capacitor's bridge, or its user agent) the splash is the brand opening instead.
+const SPLASH_GUARD_SCRIPT = `try{var c=window.Capacitor;if((c&&c.isNativePlatform&&c.isNativePlatform())||/MailDesign/.test(navigator.userAgent))document.documentElement.setAttribute("data-native-app","")}catch(e){}try{var r=document.referrer;if(r){var u=new URL(r);if(u.origin===location.origin&&${JSON.stringify(ENTRY_PATHS)}.indexOf(u.pathname)<0)document.documentElement.setAttribute("data-splash-seen","")}}catch(e){}`;
 const SPLASH_GUARD_STYLE = "html[data-splash-seen] .splash-overlay{display:none!important}";
 
 function rememberSplashSeen() {
@@ -130,19 +132,21 @@ export function LoadingTransition({ children, ready }: LoadingTransitionProps) {
 				{ready && (
 					<div
 						data-content-hidden={contentVisible ? undefined : ""}
-						className={`min-h-dvh transition-opacity duration-300 ${contentVisible ? "opacity-100" : "opacity-0"}`}
+						className={`splash-content min-h-dvh transition-opacity duration-300 ${contentVisible ? "opacity-100" : "opacity-0"}`}
 					>
 						{children}
 					</div>
 				)}
 				<div
 					role="status"
+					data-leaving={loaderVisible ? undefined : ""}
 					className={`splash-overlay fixed inset-0 z-[100] flex items-center justify-center bg-[#f6f8fc] transition-opacity duration-300 ${
 						loaderVisible ? "opacity-100" : "pointer-events-none opacity-0"
 					}`}
 				>
 					<span className="sr-only">{loaderVisible ? t("nav.loading") : ""}</span>
-					<div aria-hidden="true" className="flex w-64 flex-col items-center gap-6">
+					<BrandSplash leaving={!loaderVisible} />
+					<div aria-hidden="true" className="splash-classic flex w-64 flex-col items-center gap-6">
 						<img
 							src={SPLASH_ICON}
 							alt=""
