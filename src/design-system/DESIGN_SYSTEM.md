@@ -1,6 +1,6 @@
 # Mailflare design system
 
-Import everything from `@/design-system`. Icons come from `@/components/icons`. Class merging is `cn()` from `@/lib/utils`.
+Import everything from `@/design-system`. Icons come from `@/components/icons`. The mail boxes in menus (Inbox, Starred, Sent, Drafts, Archive, Spam, Trash, Calendar and the classic sidebar's other boxes) use the two-colour brand icons (`BrandInbox`… or `<BrandIcon name>`, `brandIconForHref`); `NavItem` picks them by address. Use them only for those boxes, never for actions. Class merging is `cn()` from `@/lib/utils`.
 
 ```
 src/design-system/
@@ -27,7 +27,7 @@ Use as `bg-*`, `text-*`, `border-*`, `divide-*`, `ring-*`, `outline-*`. Dark mod
 | Surfaces | Backgrounds | `canvas` (app), `canvas-hover`, `accent-surface`, `surface` (panels), `surface-subtle`, `surface-muted` (hover), `surface-strong` |
 | Text | Hierarchy | `fg` (titles), `fg-body`, `fg-secondary`, `fg-muted` (help), `fg-subtle` (disabled), `on-fill` (on `primary`) |
 | Lines | Borders, dividers | `line`, `line-subtle`, `line-strong` |
-| Brand | Actions | `primary`, `primary-hover` (fills); `accent`, `accent-strong` (text); `accent-tint`, `accent-selected`; `focus` |
+| Brand | Actions | `primary`, `primary-hover` (fills); `accent`, `accent-strong` (text); `accent-tint`, `accent-selected`; `focus`; `brand-mark`, `brand-mark-2` (the logo's magenta and blue, only inside brand icons) |
 | Status | Feedback | `danger`, `danger-strong`, `danger-tint`, `danger-line`; `warning`, `warning-tint`, `warning-line`; `success`, `success-accent` (icons), `success-tint`, `success-line` |
 
 ```tsx

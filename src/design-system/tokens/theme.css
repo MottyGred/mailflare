@@ -8,6 +8,9 @@
 	--ds-accent-surface: #fbeef8;
 	--ds-primary: var(--color-blue-600);
 	--ds-primary-hover: var(--color-blue-700);
+	/* The logo's two colours, for brand icons only (menu icons). */
+	--ds-brand-mark: #c4069f;
+	--ds-brand-mark-2: #1994d2;
 }
 
 /* ADesign: fills keep the brand magenta in dark mode (white text on #c4069f passes AA). */
@@ -16,6 +19,8 @@
 	--ds-accent-surface: #2c1a29;
 	--ds-primary: #c4069f;
 	--ds-primary-hover: #a8058a;
+	--ds-brand-mark: #e60ac8;
+	--ds-brand-mark-2: #2aa3e2;
 }
 
 @theme inline {
@@ -55,6 +60,8 @@
 	/* Brand: `primary` is for fills (fixed in dark), `accent` for text and tints (inverted in dark). */
 	--color-primary: var(--ds-primary);
 	--color-primary-hover: var(--ds-primary-hover);
+	--color-brand-mark: var(--ds-brand-mark);
+	--color-brand-mark-2: var(--ds-brand-mark-2);
 	--color-accent: var(--color-blue-600);
 	--color-accent-strong: var(--color-blue-700);
 	--color-accent-tint: var(--color-blue-50);
