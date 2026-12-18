@@ -1,0 +1,495 @@
+/*
+ * Public home page (src/app/page.tsx) in the ADesign look: near-black canvas,
+ * the magenta / violet / blue of the AD mark, Space Grotesk headings.
+ * Everything here is scoped to `.ad-home`, so the app's own theme is untouched.
+ * Motion is CSS only (no animation library ships to the browser) and stops for
+ * people who ask for reduced motion.
+ */
+.ad-home {
+	--ad-bg: #0a0a0a;
+	--ad-bg-2: #111113;
+	--ad-card: rgb(255 255 255 / 0.04);
+	--ad-card-hover: rgb(255 255 255 / 0.07);
+	--ad-line: rgb(255 255 255 / 0.09);
+	--ad-line-strong: rgb(255 255 255 / 0.16);
+	--ad-text: #f5f5f7;
+	--ad-muted: #a1a1aa;
+	--ad-subtle: #71717a;
+	--ad-magenta: #e60ac8;
+	--ad-button: #c4069f;
+	--ad-button-hover: #a8058a;
+	--ad-violet: #755bcf;
+	--ad-blue: #1994d2;
+	--ad-gradient: linear-gradient(100deg, var(--ad-magenta) 0%, var(--ad-violet) 50%, var(--ad-blue) 100%);
+	position: relative;
+	min-height: 100dvh;
+	overflow-x: clip;
+	background: var(--ad-bg);
+	color: var(--ad-text);
+	color-scheme: dark;
+}
+
+.ad-home ::selection {
+	background: rgb(230 10 200 / 0.35);
+}
+
+.ad-display {
+	font-family: var(--font-ad-display), var(--font-app-sans), system-ui, sans-serif;
+	letter-spacing: -0.035em;
+}
+
+.ad-gradient-text {
+	background: var(--ad-gradient);
+	background-size: 200% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	animation: ad-shimmer 8s ease-in-out infinite alternate;
+}
+
+/* Words that animate on their own need the gradient on each word. */
+.ad-gradient-text:has(.ad-word) { background: none; animation: none; color: inherit; }
+.ad-gradient-text .ad-word {
+	background: var(--ad-gradient);
+	background-size: 260% 100%;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	padding-bottom: 0.08em;
+}
+.ad-gradient-text > span:nth-child(2) .ad-word { background-position: 50% 0; }
+.ad-gradient-text > span:nth-child(3) .ad-word { background-position: 100% 0; }
+.ad-gradient-text > span:nth-child(n + 4) .ad-word { background-position: 100% 0; }
+
+.ad-muted { color: var(--ad-muted); }
+.ad-subtle { color: var(--ad-subtle); }
+.ad-on-brand { color: #fff; }
+
+/* Header */
+.ad-header {
+	position: sticky;
+	top: 0;
+	z-index: 20;
+	border-bottom: 1px solid transparent;
+	background: rgb(10 10 10 / 0.6);
+	backdrop-filter: saturate(160%) blur(14px);
+	-webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+@supports (animation-timeline: scroll()) {
+	.ad-header {
+		animation: ad-header-line linear both;
+		animation-timeline: scroll();
+		animation-range: 0 120px;
+	}
+}
+
+.ad-link {
+	color: var(--ad-muted);
+	transition: color 0.2s;
+}
+.ad-link:hover { color: var(--ad-text); }
+
+/* Buttons: design-system Button with the brand colours on a dark canvas. */
+.ad-home .ad-btn {
+	height: 3rem;
+	gap: 0.5rem;
+	border-radius: 9999px;
+	padding-inline: 1.5rem;
+	font-weight: 600;
+	transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+.ad-home .ad-btn-sm { height: 2.5rem; padding-inline: 1.15rem; }
+.ad-home .ad-btn-primary {
+	background: var(--ad-button);
+	color: #fff;
+	box-shadow: 0 10px 30px -10px rgb(230 10 200 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.ad-home .ad-btn-primary:hover {
+	background: var(--ad-button-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 14px 36px -10px rgb(230 10 200 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+.ad-home .ad-btn-ghost {
+	border: 1px solid var(--ad-line-strong);
+	background: rgb(255 255 255 / 0.03);
+	color: var(--ad-text);
+}
+.ad-home .ad-btn-ghost:hover {
+	border-color: rgb(255 255 255 / 0.32);
+	background: rgb(255 255 255 / 0.08);
+	transform: translateY(-1px);
+}
+.ad-home .ad-btn-light {
+	background: #fff;
+	color: #0a0a0a;
+}
+.ad-home .ad-btn-light:hover { background: #ececf0; transform: translateY(-1px); }
+
+/* Hero background: three slow brand-coloured glows over a faint grid. */
+.ad-hero { position: relative; isolation: isolate; }
+.ad-hero-bg {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+.ad-grid {
+	position: absolute;
+	inset: 0;
+	background-image:
+		linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+		linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+	background-size: 56px 56px;
+	mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+	-webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+}
+.ad-glow {
+	position: absolute;
+	width: 38rem;
+	height: 38rem;
+	border-radius: 9999px;
+	filter: blur(110px);
+	opacity: 0.42;
+	will-change: transform;
+}
+.ad-glow-1 { background: var(--ad-magenta); top: -14rem; left: -10rem; animation: ad-drift-1 18s ease-in-out infinite alternate; }
+.ad-glow-2 { background: var(--ad-violet); top: 4rem; right: -14rem; animation: ad-drift-2 22s ease-in-out infinite alternate; }
+.ad-glow-3 { background: var(--ad-blue); bottom: -20rem; left: 30%; opacity: 0.3; animation: ad-drift-3 20s ease-in-out infinite alternate; }
+
+.ad-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	border: 1px solid var(--ad-line-strong);
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.04);
+	padding: 0.4rem 0.9rem 0.4rem 0.45rem;
+	font-size: 0.875rem;
+	color: var(--ad-muted);
+}
+.ad-pill-dot {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 9999px;
+	background: var(--ad-gradient);
+	padding: 0.15rem 0.55rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: #fff;
+}
+
+/* Headline words blur in one after another (like React Bits' BlurText), CSS only. */
+.ad-word {
+	display: inline-block;
+	animation: ad-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(120ms + var(--w, 0) * 70ms);
+}
+
+/* Entrance: each [data-enter] rises in, staggered by --d. */
+.ad-enter {
+	animation: ad-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	animation-delay: calc(var(--d, 0) * 90ms);
+}
+
+/* Phone mock-up */
+.ad-phone-wrap { position: relative; perspective: 1400px; }
+.ad-phone {
+	position: relative;
+	width: min(18rem, 72vw);
+	margin-inline: auto;
+	border-radius: 2.75rem;
+	padding: 0.6rem;
+	background: linear-gradient(160deg, #2a2a30, #0d0d10 60%);
+	box-shadow:
+		0 0 0 1px rgb(255 255 255 / 0.08),
+		0 40px 90px -30px rgb(230 10 200 / 0.45),
+		0 30px 60px -40px rgb(25 148 210 / 0.6);
+	animation: ad-float 7s ease-in-out infinite;
+}
+.ad-phone img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 2.2rem;
+}
+.ad-phone::before {
+	content: "";
+	position: absolute;
+	top: 1.1rem;
+	left: 50%;
+	width: 5.5rem;
+	height: 1.35rem;
+	translate: -50% 0;
+	border-radius: 9999px;
+	background: #000;
+	z-index: 1;
+}
+.ad-toast {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	width: max-content;
+	max-width: 16rem;
+	border: 1px solid var(--ad-line-strong);
+	border-radius: 1.1rem;
+	background: rgb(22 22 26 / 0.82);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	padding: 0.7rem 0.95rem 0.7rem 0.7rem;
+	box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.8);
+	font-size: 0.8125rem;
+	z-index: 2;
+}
+.ad-toast-icon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 0.8rem;
+	background: var(--ad-gradient);
+	color: #fff;
+}
+.ad-toast-1 { top: 16%; left: -2.5rem; animation: ad-pop 9s ease-in-out infinite; }
+.ad-toast-2 { bottom: 18%; right: -2.5rem; animation: ad-pop 9s ease-in-out 4.5s infinite; }
+
+/* Capability ticker */
+.ad-marquee {
+	position: relative;
+	overflow: hidden;
+	border-block: 1px solid var(--ad-line);
+	background: var(--ad-bg-2);
+	mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+	-webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+.ad-marquee-track {
+	display: flex;
+	width: max-content;
+	animation: ad-marquee 40s linear infinite;
+}
+.ad-marquee:hover .ad-marquee-track { animation-play-state: paused; }
+.ad-marquee-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 1.1rem 1.75rem;
+	white-space: nowrap;
+	font-size: 0.95rem;
+	color: var(--ad-muted);
+}
+.ad-marquee-item svg { color: var(--ad-magenta); }
+
+/* Section titles */
+.ad-eyebrow {
+	font-family: var(--font-app-mono), ui-monospace, monospace;
+	font-size: 0.75rem;
+	font-weight: 500;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--ad-magenta);
+}
+
+/* Bento cards with a gradient edge that lights up on hover. */
+.ad-card {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--ad-line);
+	border-radius: 1.75rem;
+	background: var(--ad-card);
+	transition: border-color 0.3s, background-color 0.3s, transform 0.3s;
+}
+.ad-card::after {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: inherit;
+	padding: 1px;
+	background: var(--ad-gradient);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	opacity: 0;
+	transition: opacity 0.3s;
+	pointer-events: none;
+}
+.ad-card::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(22rem circle at var(--mx, 50%) var(--my, 0%), rgb(230 10 200 / 0.14), transparent 60%);
+	opacity: 0;
+	transition: opacity 0.3s;
+	pointer-events: none;
+}
+.ad-card:hover::before { opacity: 1; }
+.ad-card > * { position: relative; }
+.ad-card:hover { background: var(--ad-card-hover); transform: translateY(-3px); }
+.ad-card:hover::after { opacity: 0.9; }
+.ad-card-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	border-radius: 0.9rem;
+	background: rgb(230 10 200 / 0.12);
+	color: var(--ad-magenta);
+}
+.ad-card-icon.is-violet { background: rgb(117 91 207 / 0.16); color: #a08cf0; }
+.ad-card-icon.is-blue { background: rgb(25 148 210 / 0.15); color: #4cb6ec; }
+
+/* Small illustrations inside the bento cards */
+.ad-address {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.ad-address span {
+	border: 1px solid var(--ad-line-strong);
+	border-radius: 9999px;
+	padding: 0.35rem 0.75rem;
+	font-family: var(--font-app-mono), ui-monospace, monospace;
+	font-size: 0.75rem;
+	color: var(--ad-text);
+	background: rgb(255 255 255 / 0.03);
+}
+.ad-address span b { color: var(--ad-magenta); font-weight: 500; }
+.ad-bars { display: flex; align-items: flex-end; gap: 0.4rem; height: 4.5rem; }
+.ad-bars i {
+	flex: 1;
+	border-radius: 0.4rem 0.4rem 0.15rem 0.15rem;
+	background: var(--ad-gradient);
+	opacity: 0.85;
+	transform-origin: bottom;
+	animation: ad-bar 3.2s ease-in-out infinite alternate;
+}
+
+/* Steps */
+.ad-step-num {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.5rem;
+	height: 2.5rem;
+	border-radius: 9999px;
+	border: 1px solid var(--ad-line-strong);
+	font-family: var(--font-app-mono), ui-monospace, monospace;
+	font-size: 0.875rem;
+	color: var(--ad-text);
+	background: var(--ad-bg);
+}
+.ad-steps-line {
+	position: absolute;
+	top: 1.25rem;
+	left: 1.25rem;
+	right: 1.25rem;
+	height: 1px;
+	background: linear-gradient(to right, var(--ad-magenta), var(--ad-violet), var(--ad-blue));
+	opacity: 0.5;
+}
+
+/* Download band */
+.ad-download {
+	position: relative;
+	overflow: hidden;
+	border: 1px solid var(--ad-line-strong);
+	border-radius: 2rem;
+	background:
+		radial-gradient(60rem 30rem at 0% 0%, rgb(230 10 200 / 0.28), transparent 60%),
+		radial-gradient(50rem 30rem at 100% 100%, rgb(25 148 210 / 0.25), transparent 60%),
+		var(--ad-bg-2);
+}
+.ad-qr {
+	border-radius: 1.25rem;
+	background: #fff;
+	padding: 0.5rem;
+	box-shadow: 0 20px 50px -20px rgb(230 10 200 / 0.6);
+}
+
+/* Closing call to action */
+.ad-cta {
+	position: relative;
+	overflow: hidden;
+	border-radius: 2rem;
+	background: var(--ad-gradient);
+	background-size: 160% 160%;
+	animation: ad-shimmer 12s ease-in-out infinite alternate;
+}
+.ad-cta::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1px);
+	background-size: 18px 18px;
+	mask-image: linear-gradient(to bottom, #000, transparent);
+	-webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+.ad-footer { border-top: 1px solid var(--ad-line); }
+.ad-footer select { color: var(--ad-muted); background: transparent; }
+
+/* Sections below the fold reveal as they scroll in, and are skipped by layout until near. */
+.ad-lazy {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 720px;
+}
+@supports (animation-timeline: view()) {
+	.ad-reveal {
+		animation: ad-rise linear both;
+		animation-timeline: view();
+		animation-range: entry 0% entry 55%;
+	}
+}
+
+@keyframes ad-rise {
+	from { opacity: 0; transform: translateY(24px); filter: blur(4px); }
+	to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes ad-shimmer {
+	from { background-position: 0% 50%; }
+	to { background-position: 100% 50%; }
+}
+@keyframes ad-float {
+	0%, 100% { transform: translateY(0) rotateX(4deg) rotateY(-8deg); }
+	50% { transform: translateY(-14px) rotateX(2deg) rotateY(-4deg); }
+}
+@keyframes ad-pop {
+	0%, 8% { opacity: 0; transform: translateY(12px) scale(0.94); }
+	14%, 44% { opacity: 1; transform: none; }
+	52%, 100% { opacity: 0; transform: translateY(-8px) scale(0.97); }
+}
+@keyframes ad-marquee {
+	to { transform: translateX(-50%); }
+}
+@keyframes ad-bar {
+	from { transform: scaleY(0.45); }
+	to { transform: scaleY(1); }
+}
+@keyframes ad-drift-1 { to { transform: translate(8rem, 6rem) scale(1.1); } }
+@keyframes ad-drift-2 { to { transform: translate(-7rem, 5rem) scale(0.92); } }
+@keyframes ad-drift-3 { to { transform: translate(-6rem, -4rem) scale(1.08); } }
+@keyframes ad-header-line {
+	to { border-bottom-color: var(--ad-line); background: rgb(10 10 10 / 0.82); }
+}
+
+@media (max-width: 640px) {
+	.ad-glow { width: 24rem; height: 24rem; filter: blur(80px); }
+	.ad-toast-1 { left: -0.5rem; }
+	.ad-toast-2 { right: -0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ad-home *,
+	.ad-home *::before,
+	.ad-home *::after {
+		animation: none !important;
+		transition: none !important;
+	}
+	.ad-toast { opacity: 1; }
+}

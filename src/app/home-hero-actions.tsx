@@ -23,27 +23,27 @@ export function HomeHeroActions({ downloadHref }: HomeHeroActionsProps) {
 
 	return (
 		<>
-		<div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-			<Button size="lg" asChild className="rounded-full px-6">
+		<div className="mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap max-lg:justify-center">
+			<Button asChild className="ad-btn ad-btn-primary">
 				<Link href={hasUser ? "/inbox" : "/login"}>
 					{hasUser ? t("home.openDashboard") : t("home.logIn")}
 					<ArrowRight className="h-4 w-4" />
 				</Link>
 			</Button>
-			<Button size="lg" variant="outline" asChild className="rounded-full px-6">
+			<Button asChild className="ad-btn ad-btn-ghost">
 				<a href={downloadHref}>
 					<Download className="h-4 w-4" />
 					{t("home.downloadAndroid")}
 				</a>
 			</Button>
 			{!installPrompt.installed && (
-				<Button size="lg" variant="outline" onClick={() => void installDesktop()} className="rounded-full px-6 max-lg:hidden">
+				<Button onClick={() => void installDesktop()} className="ad-btn ad-btn-ghost max-lg:hidden">
 					<Monitor className="h-4 w-4" />
 					{t("home.installDesktop")}
 				</Button>
 			)}
 		</div>
-		{hint && <p role="status" className="mt-3 max-w-lg text-sm text-fg-secondary max-lg:hidden">{t("home.installDesktopHint")}</p>}
+		{hint && <p role="status" className="ad-muted mt-3 max-w-lg text-sm max-lg:hidden">{t("home.installDesktopHint")}</p>}
 		</>
 	);
 }
