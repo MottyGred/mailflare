@@ -2,11 +2,12 @@ import type { ConnectorProvider } from "@mailflare/plugin-sdk/mail";
 import { mailConnectors } from "@/plugins/generated-mail";
 
 /**
- * The mail providers a domain can choose. Five ship with Mailflare and are always accepted by name (their
+ * The mail providers a domain can choose. `cloudflare-account` is a domain on another Cloudflare account
+ * (`src/lib/domains/external-cloudflare.ts`), set only when such a domain is connected. Five ship with Mailflare and are always accepted by name (their
  * connector may still be missing from a build, which later answers with `MissingConnectorError`). Every other
  * provider is a connector plugin: listing the plugin in `mailflare.config.json` is all it takes.
  */
-export const BUILTIN_SENDING_PROVIDERS = ["cloudflare", "resend", "ses", "smtp"] as const;
+export const BUILTIN_SENDING_PROVIDERS = ["cloudflare", "resend", "ses", "smtp", "cloudflare-account"] as const;
 export const BUILTIN_RECEIVING_PROVIDERS = ["cloudflare", "resend", "ses", "imap"] as const;
 
 export type MailDirection = "sending" | "receiving";

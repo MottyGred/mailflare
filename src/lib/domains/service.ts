@@ -237,6 +237,10 @@ export async function removeDomainForUser(
 		await assertDomainRemovable(env, domain);
 	}
 
+	// A domain on another Cloudflare account undoes its own setup there; it is a manual zone here.
+	const { disconnectExternalCloudflare } = await import("@/lib/domains/external-cloudflare");
+	await disconnectExternalCloudflare(env, domain.id);
+
 	try {
 		await deleteEmailRoutingRulesForDomain(env, domain.zoneId, domain.hostname);
 	} catch (err) {

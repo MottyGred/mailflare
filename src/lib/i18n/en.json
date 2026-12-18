@@ -3673,5 +3673,19 @@
 	"home.step2Title": "We set everything up",
 	"home.step2Body": "We connect your domain, create the mailboxes and move your old mail if you want.",
 	"home.step3Title": "Your team starts writing",
-	"home.step3Body": "Everyone signs in to {app} on the web, on Android or on Windows."
+	"home.step3Body": "Everyone signs in to {app} on the web, on Android or on Windows.",
+	"domains.badge.externalCloudflare": "Other Cloudflare account",
+	"domains.external.open": "Domain on another Cloudflare account",
+	"domains.external.title": "Add a domain from another Cloudflare account",
+	"domains.external.description": "The domain stays in its own Cloudflare account. Mail arrives through a small relay Worker installed there, and messages are sent through that account's Email Sending.",
+	"domains.external.accountId": "Cloudflare account ID",
+	"domains.external.accountIdHint": "The 32-character code on the account's overview page in Cloudflare.",
+	"domains.external.token": "API token from that account",
+	"domains.external.tokenHint": "Create it in that account under My Profile → API Tokens. It is stored encrypted and used only for this domain.",
+	"domains.external.permissions": "The token needs these permissions:",
+	"domains.external.connect": "Connect domain",
+	"domains.external.connecting": "Connecting…",
+	"domains.external.replaceMx": "Replace them with Cloudflare's? Mail will stop going to the current service.",
+	"domains.external.replaceMxConfirm": "Replace",
+	"domains.external.mxKept": "The domain was not added. Its current mail records were kept."
 }

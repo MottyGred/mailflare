@@ -29,6 +29,8 @@ export type Domain = {
 	dnsSkipped?: boolean;
 	/** Set while the domain waits to be removed. */
 	pendingDeletion?: import("@/lib/domains/deletion-types").PendingDomainDeletion | null;
+	/** The zone is in another Cloudflare account, connected with that account's own token. */
+	externalCloudflare?: boolean;
 };
 
 export type DomainPreflight = {
