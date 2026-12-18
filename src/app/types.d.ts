@@ -23,8 +23,12 @@ export type HomeAction = {
 	variant: ButtonProps["variant"];
 };
 
-export type HomeFeature = {
+export type MarqueeItem = {
 	icon: LucideIcon;
+	labelKey: TranslationKey;
+};
+
+export type HomeStep = {
 	titleKey: TranslationKey;
 	bodyKey: TranslationKey;
 };

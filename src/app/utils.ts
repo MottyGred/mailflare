@@ -1,6 +1,6 @@
-import { BellRing, CalendarDays, Globe2, ShieldCheck } from "@/components/icons";
+import { AtSign, BellRing, CalendarDays, Globe2, KeyRound, Monitor, ShieldAlert, Smartphone, Users } from "@/components/icons";
 import type { TranslationKey } from "@/lib/i18n/types";
-import type { HomeAction, HomeFeature } from "./types";
+import type { HomeAction, HomeStep, MarqueeItem } from "./types";
 
 /** Fixed link to the newest signed Android build (`src/app/descargar/route.ts`). */
 export const ANDROID_DOWNLOAD_PATH = "/descargar";
@@ -12,11 +12,22 @@ export const CONTACT_HREF = "mailto:hola@adesign.do?subject=Correo%20MailDesign"
 /** AGPL-3.0 section 13: users of the modified program are offered its source. */
 export const SOURCE_CODE_URL = "https://github.com/MottyGred/mailflare";
 
-export const homeFeatures: HomeFeature[] = [
-	{ icon: Globe2, titleKey: "home.featureDomainTitle", bodyKey: "home.featureDomainBody" },
-	{ icon: CalendarDays, titleKey: "home.featureSuiteTitle", bodyKey: "home.featureSuiteBody" },
-	{ icon: BellRing, titleKey: "home.featureMobileTitle", bodyKey: "home.featureMobileBody" },
-	{ icon: ShieldCheck, titleKey: "home.featureSecurityTitle", bodyKey: "home.featureSecurityBody" },
+export const marqueeItems: MarqueeItem[] = [
+	{ icon: Globe2, labelKey: "home.marqueeDomain" },
+	{ icon: AtSign, labelKey: "home.marqueeAliases" },
+	{ icon: CalendarDays, labelKey: "home.marqueeCalendar" },
+	{ icon: Users, labelKey: "home.marqueeContacts" },
+	{ icon: Smartphone, labelKey: "home.marqueeAndroid" },
+	{ icon: Monitor, labelKey: "home.marqueeWindows" },
+	{ icon: BellRing, labelKey: "home.marqueePush" },
+	{ icon: ShieldAlert, labelKey: "home.marqueeSpam" },
+	{ icon: KeyRound, labelKey: "home.marquee2fa" },
+];
+
+export const homeSteps: HomeStep[] = [
+	{ titleKey: "home.step1Title", bodyKey: "home.step1Body" },
+	{ titleKey: "home.step2Title", bodyKey: "home.step2Body" },
+	{ titleKey: "home.step3Title", bodyKey: "home.step3Body" },
 ];
 
 export const installSteps: TranslationKey[] = ["home.installStep1", "home.installStep2", "home.installStep3"];

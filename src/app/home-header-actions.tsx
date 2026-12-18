@@ -15,7 +15,7 @@ export function HomeHeaderActions() {
 	return (
 		<>
 			{getHomeActions(false).map((action) => (
-				<Button key={action.href} variant={action.variant} asChild>
+				<Button key={action.href} asChild className="ad-btn ad-btn-sm ad-btn-primary">
 					<Link href={action.href}>{t(action.labelKey)}</Link>
 				</Button>
 			))}
