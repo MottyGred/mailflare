@@ -11,6 +11,7 @@ import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
 import { getReplyRecipients, getReplyThreading, hasAdditionalRecipients, prepareForwardDraft, prepareReplyDraft } from "@/components/message-actions/utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
+import { allowRemoteContentFromSender, loadRemoteContentPolicy, REMOTE_CONTENT_CHANGE_EVENT, shouldAutoLoadRemote, type RemoteContentPolicy } from "@/components/messages/use-remote-content-utils";
 import { Button, EmptyState, IconButton, Skeleton, Spinner } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName, splitEmailAddressList } from "@/lib/email/address";
 import { resolveEmailCidUrls } from "@/lib/email/html";
@@ -37,6 +38,23 @@ function useMessageBody(message: ThreadMessage, open: boolean): { body: Body | n
 	return { body: fetched.data ?? null, loading: fetched.isLoading, failed: fetched.isError };
 }
 
+/** The account's remote content setting for this sender; null until it has loaded. */
+function useRemotePolicy(sender: string, enabled: boolean): RemoteContentPolicy | null {
+	const [policy, setPolicy] = useState<RemoteContentPolicy | null>(null);
+	useEffect(() => {
+		if (!enabled) return;
+		let live = true;
+		const load = () => loadRemoteContentPolicy(sender).then((next) => { if (live) setPolicy(next); }, () => {});
+		load();
+		window.addEventListener(REMOTE_CONTENT_CHANGE_EVENT, load);
+		return () => {
+			live = false;
+			window.removeEventListener(REMOTE_CONTENT_CHANGE_EVENT, load);
+		};
+	}, [sender, enabled]);
+	return policy;
+}
+
 function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 	message: ThreadMessage;
 	open: boolean;
@@ -51,6 +69,9 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 		.map((entry) => ownAddresses.has(getEmailAddress(entry).toLowerCase()) ? t("mobile.thread.me") : getEmailDisplayName(entry));
 	const files = message.attachments.filter((attachment) => attachment.disposition === "attachment" || !attachment.contentId);
 	const htmlBody = body?.htmlBody ?? null;
+	const sender = getEmailAddress(message.fromAddr).toLowerCase();
+	const remotePolicy = useRemotePolicy(sender, open && !!htmlBody);
+	const autoAllowRemote = shouldAutoLoadRemote(remotePolicy, message.status === "spam");
 	const html = useMemo(() => {
 		if (!htmlBody) return null;
 		const urls = new Map<string, string>();
@@ -82,7 +103,8 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 					) : failed ? (
 						<p className="text-sm text-fg-muted">{t("mobile.loadError")}</p>
 					) : html ? (
-						<EmailHtmlRenderer html={html} />
+						<EmailHtmlRenderer html={html} autoAllowRemote={autoAllowRemote}
+							onAllowRemote={remotePolicy?.mode === "new_sender" && sender ? () => void allowRemoteContentFromSender(sender).catch(() => {}) : undefined} />
 					) : (
 						<p className="text-sm whitespace-pre-wrap text-fg-body">{body?.textBody ?? message.snippet}</p>
 					)}
