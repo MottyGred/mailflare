@@ -3696,6 +3696,8 @@
 	"home.step3Title": "Tu equipo empieza a escribir",
 	"home.step3Body": "Cada persona entra a {app} desde la web, Android o Windows.",
 	"domains.badge.externalCloudflare": "Otra cuenta de Cloudflare",
+	"domains.external.dnsNote": "Este dominio se queda en su propia cuenta de Cloudflare. Sus registros DNS se cambian allí.",
+	"domains.external.connected": "El correo llega por el Worker mailflare-relay de esa cuenta y sale por el envío de correo de esa misma cuenta. Si quitas el dominio aquí, también se quita el relay y se restaura su enrutamiento.",
 	"domains.external.open": "Dominio en otra cuenta de Cloudflare",
 	"domains.external.title": "Agregar un dominio de otra cuenta de Cloudflare",
 	"domains.external.description": "El dominio se queda en su propia cuenta de Cloudflare. El correo llega por un pequeño Worker de reenvío que se instala allí, y los mensajes salen por el envío de correo de esa cuenta.",

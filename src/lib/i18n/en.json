@@ -3675,6 +3675,8 @@
 	"home.step3Title": "Your team starts writing",
 	"home.step3Body": "Everyone signs in to {app} on the web, on Android or on Windows.",
 	"domains.badge.externalCloudflare": "Other Cloudflare account",
+	"domains.external.dnsNote": "This domain stays in its own Cloudflare account. Change its DNS records there.",
+	"domains.external.connected": "Mail arrives through the mailflare-relay Worker in that account and is sent through that account's Email Sending. Removing the domain here also removes the relay and restores its routing.",
 	"domains.external.open": "Domain on another Cloudflare account",
 	"domains.external.title": "Add a domain from another Cloudflare account",
 	"domains.external.description": "The domain stays in its own Cloudflare account. Mail arrives through a small relay Worker installed there, and messages are sent through that account's Email Sending.",
