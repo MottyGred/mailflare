@@ -7,20 +7,47 @@ import { Check, ChevronRight, ExternalLink, LogOut, Settings, ShieldCheck, UserP
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getAccountInitial, getMailboxAddress, getMailboxName } from "@/components/mailbox-selector-utils";
+import { ProgressiveAvatarImage } from "@/components/progressive-avatar-image";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, IconButton, Spinner } from "@/design-system";
 import { clearCurrentUserCache, useCurrentUser } from "@/hooks/use-current-user";
 import { fetchBrowserAccounts, switchBrowserAccount, type BrowserAccount } from "@/lib/auth/accounts-client";
 import { logoutClientSession } from "@/lib/auth/logout";
+import { MAILBOX_AVATAR_CHANGED_EVENT } from "@/lib/mailboxes/avatar-client";
+import type { MailboxAvatarChangedDetail } from "@/lib/mailboxes/avatar-client-types";
+import { PROFILE_AVATAR_CHANGED_EVENT } from "@/lib/profile/avatar-client";
+import type { ProfileAvatarChangedDetail } from "@/lib/profile/types";
 import { cn } from "@/lib/utils";
 import { rememberClassicView } from "./mobile-redirect";
 
 const MAX_ACCOUNTS = 5;
 
-function Initial({ name, size = "md", tone = "soft" }: { name: string; size?: "md" | "lg"; tone?: "soft" | "strong" }) {
+const SIZE_CLASS = { sm: "h-9 w-9 text-sm", md: "h-10 w-10 text-sm", lg: "h-12 w-12 text-lg" } as const;
+
+/** The profile picture when one is set, else the initial on a coloured circle. */
+function AccountPhoto({ name, src, size = "md", tone = "soft" }: {
+	name: string;
+	/** Picture address; leave out when the account or mailbox has none. */
+	src?: string | null;
+	size?: keyof typeof SIZE_CLASS;
+	tone?: "soft" | "strong";
+}) {
+	const { t } = useLanguage();
+	const [failedSrc, setFailedSrc] = useState<string | null>(null);
+	if (src && failedSrc !== src) {
+		return (
+			<ProgressiveAvatarImage
+				src={src}
+				alt={t("account.profilePicture", { name })}
+				className={cn(SIZE_CLASS[size], "shrink-0 rounded-full border border-line-subtle object-cover")}
+				skipPreview
+				onError={() => setFailedSrc(src)}
+			/>
+		);
+	}
 	return (
 		<span className={cn(
 			"flex shrink-0 items-center justify-center rounded-full font-semibold",
-			size === "lg" ? "h-12 w-12 text-lg" : "h-10 w-10 text-sm",
+			SIZE_CLASS[size],
 			tone === "strong" ? "bg-primary text-on-fill" : "bg-accent-selected text-accent",
 		)}>
 			{getAccountInitial(name)}
@@ -50,6 +77,29 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 	const [error, setError] = useState<string | null>(null);
 	const others = accounts.filter((account) => !account.active && account.userId !== user?.id);
 	const userName = user?.name || user?.email || (selectedMailbox ? getMailboxName(selectedMailbox) : "");
+	// A new picture keeps the same address, so a version is added once it changes.
+	const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
+	const [mailboxAvatars, setMailboxAvatars] = useState<Record<string, string>>({});
+	const userAvatar = profileAvatar ?? (user?.hasAvatar ? "/api/profile/avatar" : null);
+	const mailboxAvatar = (mailbox: (typeof mailboxes)[number]) =>
+		mailboxAvatars[mailbox.id] ?? (mailbox.hasAvatar ? `/api/mailboxes/${mailbox.id}/avatar` : null);
+
+	useEffect(() => {
+		function onProfile(event: Event) {
+			const detail = (event as CustomEvent<ProfileAvatarChangedDetail>).detail;
+			if (detail?.url) setProfileAvatar(detail.url);
+		}
+		function onMailbox(event: Event) {
+			const detail = (event as CustomEvent<MailboxAvatarChangedDetail>).detail;
+			if (detail?.mailboxId && detail.url) setMailboxAvatars((current) => ({ ...current, [detail.mailboxId]: detail.url }));
+		}
+		window.addEventListener(PROFILE_AVATAR_CHANGED_EVENT, onProfile);
+		window.addEventListener(MAILBOX_AVATAR_CHANGED_EVENT, onMailbox);
+		return () => {
+			window.removeEventListener(PROFILE_AVATAR_CHANGED_EVENT, onProfile);
+			window.removeEventListener(MAILBOX_AVATAR_CHANGED_EVENT, onMailbox);
+		};
+	}, []);
 
 	// Loaded on start too, so the header can show that other accounts are a tap away.
 	useEffect(() => {
@@ -99,7 +149,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 			{trigger === "row" ? (
 				<Button variant="ghost" aria-label={t("mobile.accounts.title")} onClick={() => setOpen(true)} className="h-auto w-full justify-start gap-3 rounded-xl px-2 py-2 text-left font-normal hover:bg-surface-muted">
 					<span className="relative">
-						<Initial name={userName || "A"} tone="strong" />
+						<AccountPhoto name={userName || "A"} src={userAvatar} tone="strong" />
 						{others.length > 0 && (
 							<span className="absolute -right-1 -bottom-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-accent-selected px-1 text-xs font-semibold text-accent">+{others.length}</span>
 						)}
@@ -112,7 +162,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 				</Button>
 			) : (
 			<IconButton aria-label={t("mobile.accounts.title")} onClick={() => setOpen(true)} className="relative p-0">
-				<span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-fill">{getAccountInitial(userName || "A")}</span>
+				<AccountPhoto name={userName || "A"} src={userAvatar} size="sm" tone="strong" />
 				{others.length > 0 && (
 					<span className="absolute -right-1 -bottom-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-accent-selected px-1 text-xs font-semibold text-accent">
 						+{others.length}
@@ -130,7 +180,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 					<section className="px-5 pb-4">
 						<h3 className="pb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("mobile.accounts.current")}</h3>
 						<div className="flex items-center gap-3 rounded-2xl bg-accent-tint p-3">
-							<Initial name={userName || "A"} size="lg" tone="strong" />
+							<AccountPhoto name={userName || "A"} src={userAvatar} size="lg" tone="strong" />
 							<span className="min-w-0 flex-1">
 								<span className="block truncate font-semibold text-fg">{userName}</span>
 								<span className="block truncate text-sm text-fg-muted">{user?.email}</span>
@@ -151,6 +201,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 													onClick={() => { setSelectedMailbox(mailbox); setOpen(false); }}
 													className={cn("h-auto w-full justify-start gap-3 rounded-xl px-3 py-2 text-left font-normal", selected ? "bg-surface-muted" : "hover:bg-surface-muted")}
 												>
+													<AccountPhoto name={getMailboxName(mailbox)} src={mailboxAvatar(mailbox)} />
 													<span className="min-w-0 flex-1">
 														<span className="block truncate text-sm font-medium text-fg">{getMailboxName(mailbox)}</span>
 														<span className="block truncate text-xs text-fg-muted">{getMailboxAddress(mailbox)}</span>
@@ -178,7 +229,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 												onClick={() => void switchTo(account)}
 												className="h-auto w-full justify-start gap-3 rounded-xl px-2 py-2 text-left font-normal hover:bg-surface-muted"
 											>
-												<Initial name={account.name || account.email} />
+												<AccountPhoto name={account.name || account.email} src={account.hasAvatar ? `/api/auth/accounts/${account.userId}/avatar` : null} />
 												<span className="min-w-0 flex-1">
 													<span className="block truncate text-sm font-medium text-fg">{account.name || account.email}</span>
 													<span className="block truncate text-xs text-fg-muted">{account.email}</span>
