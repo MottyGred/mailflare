@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCompose } from "@/components/compose/compose-context";
-import { Archive, BrandCalendar, Download, ExternalLink, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
+import { Archive, BrandCalendar, Download, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -11,7 +11,6 @@ import { MobileAccountMenu } from "@/components/mobile/mobile-account-menu";
 import { MobileCalendar } from "@/components/mobile/mobile-calendar";
 import { FolderRow, folderBox, MobileFolderSheet, NewFolderForm, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "@/components/mobile/mobile-folder-sheet";
 import { MobileMessageRow } from "@/components/mobile/mobile-message-row";
-import { rememberClassicView } from "@/components/mobile/mobile-redirect";
 import { MobileThread } from "@/components/mobile/mobile-thread";
 import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
 import { MailAssistantButton } from "@/components/agent/mail-assistant";
@@ -91,11 +90,6 @@ function Sidebar({ section, box, onSection, onBox }: {
 		if (id === "drafts") return counts.folders.drafts?.total ?? 0;
 		return 0;
 	};
-
-	function openClassic() {
-		rememberClassicView();
-		router.push("/inbox");
-	}
 
 	return (
 		<aside className="flex min-h-0 flex-col border-r border-line-subtle bg-canvas">
@@ -196,11 +190,8 @@ function Sidebar({ section, box, onSection, onBox }: {
 						<Settings className="h-5 w-5" />
 						{t("mobile.account.settings")}
 					</Button>
-					<IconButton aria-label={t("mobile.account.fullVersion")} title={t("mobile.account.fullVersion")} onClick={openClassic}>
-						<ExternalLink className="h-5 w-5" />
-					</IconButton>
 				</div>
-				<MobileAccountMenu home="/escritorio" trigger="row" />
+				<MobileAccountMenu home="/escritorio" trigger="row" fullVersion={false} />
 			</div>
 		</aside>
 	);

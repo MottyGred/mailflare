@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { rememberClassicView } from "./mobile-redirect";
 
 const MAX_ACCOUNTS = 5;
+/** Written out so Tailwind keeps each class: the bottom row holds two to four buttons. */
+const gridColumns: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4" };
 
 const SIZE_CLASS = { sm: "h-9 w-9 text-sm", md: "h-10 w-10 text-sm", lg: "h-12 w-12 text-lg" } as const;
 
@@ -58,13 +60,15 @@ function AccountPhoto({ name, src, size = "md", tone = "soft" }: {
 /**
  * The account circle in the header opens one sheet for everything about
  * accounts: who is signed in, its mailboxes, one tap to another signed-in
- * account, adding one, settings, the full web version and signing out.
+ * account, adding one, settings, the full web version (phone view only) and signing out.
  */
-export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
+export function MobileAccountMenu({ home = "/m", trigger = "circle", fullVersion = true }: {
 	/** Where the view starts over after a switch or sign-out, and where settings open over: the phone view by default. */
 	home?: string;
 	/** Desktop sidebar: the account as a row with name and address instead of a circle. */
 	trigger?: "circle" | "row";
+	/** Offer the full web version. The desktop view leaves it out: the desktop app has no way back from it. */
+	fullVersion?: boolean;
 } = {}) {
 	const { t } = useLanguage();
 	const router = useRouter();
@@ -256,7 +260,7 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 						)}
 					</section>
 
-					<section className={cn("grid gap-1 border-t border-line-subtle p-2", user?.role === "admin" ? "grid-cols-4" : "grid-cols-3")}>
+					<section className={cn("grid gap-1 border-t border-line-subtle p-2", gridColumns[2 + (user?.role === "admin" ? 1 : 0) + (fullVersion ? 1 : 0)])}>
 						<Button variant="ghost" onClick={() => go(`${home}?settings=appearance`)} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal">
 							<Settings className="h-5 w-5" />{t("mobile.account.settings")}
 						</Button>
@@ -265,9 +269,11 @@ export function MobileAccountMenu({ home = "/m", trigger = "circle" }: {
 								<ShieldCheck className="h-5 w-5" />{t("mobile.account.admin")}
 							</Button>
 						)}
-						<Button variant="ghost" onClick={openClassic} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">
-							<ExternalLink className="h-5 w-5" />{t("mobile.account.fullVersion")}
-						</Button>
+						{fullVersion && (
+							<Button variant="ghost" onClick={openClassic} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal whitespace-normal">
+								<ExternalLink className="h-5 w-5" />{t("mobile.account.fullVersion")}
+							</Button>
+						)}
 						<Button variant="ghost" onClick={() => void signOut()} className="h-auto flex-col gap-1 rounded-xl py-2 text-xs font-normal text-danger">
 							<LogOut className="h-5 w-5" />{t("account.signOut")}
 						</Button>
