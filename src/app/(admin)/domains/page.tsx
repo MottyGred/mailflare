@@ -25,6 +25,7 @@ import { canReceiveByDefault, canSendByDefault, defaultPlatform, defaultReceivin
 import DomainItemCard from "./DomainItemCard";
 import SetPrimaryDialog from "./SetPrimaryDialog";
 import RemoveDomainDialog from "./RemoveDomainDialog";
+import ExternalCloudflareDialog from "./ExternalCloudflareDialog";
 import type { MailboxRemovalChoice } from "@/lib/domains/deletion-types";
 import { SectionRowSkeleton } from "@/components/page-skeletons";
 import { checkDomain } from "./utils";
@@ -390,6 +391,8 @@ export default function DomainsPage() {
                 : t("domains.descriptionManual")}
           </p>
         </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+        {managesDns && platform.runtime === "cloudflare" && <ExternalCloudflareDialog />}
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button className={mobilePrimaryActionClass}>
@@ -537,6 +540,7 @@ export default function DomainsPage() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
       <section className="space-y-3">
         {/* <div className="flex items-center justify-between">

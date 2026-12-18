@@ -15,6 +15,7 @@ import { getDomainProvisioningError } from "@/lib/domains/errors";
 import { mtaStsBlockedResponse } from "@/lib/deliverability/mta-sts-block-response";
 import { hasValidSessionMutationOrigin } from "@/lib/auth/origin";
 import { getDomainPlatform } from "@/lib/domains/platform";
+import { listExternalCloudflareDomainIds } from "@/lib/domains/external-cloudflare";
 
 export async function GET(request: NextRequest) {
 	const env = getEnv();
@@ -60,9 +61,11 @@ export async function GET(request: NextRequest) {
 	}
 
 	const pending = await listPendingDeletions(env);
+	// A domain on another Cloudflare account is shown as such; a database without the table has none.
+	const external = await listExternalCloudflareDomainIds(env).catch(() => new Set<string>());
 	// Domains waiting to be removed go to the bottom.
 	const listed = domainViews
-		.map((domain) => ({ ...domain, pendingDeletion: pending.get(domain.id) ?? null }))
+		.map((domain) => ({ ...domain, pendingDeletion: pending.get(domain.id) ?? null, externalCloudflare: external.has(domain.id) }))
 		.sort((a, b) => Number(!!a.pendingDeletion) - Number(!!b.pendingDeletion));
 
 	return NextResponse.json({ domains: listed, dns: includeDns ? dns : undefined, canSetPrimary: isPrimaryAdmin(user), platform: getDomainPlatform(env) });

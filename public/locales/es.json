@@ -3694,5 +3694,19 @@
 	"home.step2Title": "Lo configuramos todo",
 	"home.step2Body": "Conectamos tu dominio, creamos los buzones y pasamos tu correo anterior si quieres.",
 	"home.step3Title": "Tu equipo empieza a escribir",
-	"home.step3Body": "Cada persona entra a {app} desde la web, Android o Windows."
+	"home.step3Body": "Cada persona entra a {app} desde la web, Android o Windows.",
+	"domains.badge.externalCloudflare": "Otra cuenta de Cloudflare",
+	"domains.external.open": "Dominio en otra cuenta de Cloudflare",
+	"domains.external.title": "Agregar un dominio de otra cuenta de Cloudflare",
+	"domains.external.description": "El dominio se queda en su propia cuenta de Cloudflare. El correo llega por un pequeño Worker de reenvío que se instala allí, y los mensajes salen por el envío de correo de esa cuenta.",
+	"domains.external.accountId": "ID de la cuenta de Cloudflare",
+	"domains.external.accountIdHint": "El código de 32 caracteres que aparece en la página de inicio de la cuenta en Cloudflare.",
+	"domains.external.token": "Token de API de esa cuenta",
+	"domains.external.tokenHint": "Créalo en esa cuenta, en Mi perfil → Tokens de API. Se guarda cifrado y solo se usa para este dominio.",
+	"domains.external.permissions": "El token necesita estos permisos:",
+	"domains.external.connect": "Conectar dominio",
+	"domains.external.connecting": "Conectando…",
+	"domains.external.replaceMx": "¿Reemplazarlos por los de Cloudflare? El correo dejará de llegar al servicio actual.",
+	"domains.external.replaceMxConfirm": "Reemplazar",
+	"domains.external.mxKept": "No se agregó el dominio. Se mantuvieron sus registros de correo actuales."
 }
