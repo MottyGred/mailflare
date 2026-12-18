@@ -9,7 +9,7 @@ import { useMailSearch } from "@/components/mail-search/mail-search-context";
 import { useConversationView } from "@/components/messages/use-conversation-view";
 import { useSelectedMailbox } from "./mailbox-provider";
 import { useSidebar } from "./sidebar-state";
-import { Edit02 } from "./icons";
+import { BrandIcon, brandIconForHref, Edit02 } from "./icons";
 import { useCompose } from "./compose/compose-context";
 import { Tooltip } from "./ui/tooltip";
 import { FULL_ROUTE_PREFETCH } from "@/lib/navigation/prefetch";
@@ -44,6 +44,8 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
 
   const Icon = link.icon;
   if (!Icon) return null;
+  // MailDesign's own icons for the mail boxes; a coloured link (a user's folder or label) keeps its icon.
+  const brandIcon = link.iconColor ? null : brandIconForHref(link.href);
   const active = pathname === link.href || pathname.startsWith(`${link.href}/`);
   const classes = cn(
     "flex h-8 items-center gap-4 rounded-r-full text-[13.6px] text-neutral-700 transition-colors max-md:min-h-11 max-md:text-base",
@@ -129,14 +131,18 @@ export function NavItem({ link, iconClassName, labelClassName, wrap, onEdit, edi
       className={cn(!minimal && "pl-7 h-8", classes, onEdit && !minimal && !link.count && "[@media(hover:hover)]:pr-11")}
       {...dropProps}
     >
-      <Icon
-        // className={minimal ? "h-4 w-4" : "h-5 w-5"}
-        style={{ color: link.iconColor }}
-        size={18}
-        strokeWidth={2}
-        weight={active ? "fill" : undefined}
-        className={cn("max-md:h-5 max-md:w-5", iconClassName)}
-      />
+      {brandIcon ? (
+        <BrandIcon name={brandIcon} size={18} className={cn("shrink-0 max-md:h-5 max-md:w-5", iconClassName)} />
+      ) : (
+        <Icon
+          // className={minimal ? "h-4 w-4" : "h-5 w-5"}
+          style={{ color: link.iconColor }}
+          size={18}
+          strokeWidth={2}
+          weight={active ? "fill" : undefined}
+          className={cn("max-md:h-5 max-md:w-5", iconClassName)}
+        />
+      )}
       {!minimal && <span className={cn("flex-1 text-[13.6px]", wrap && "min-w-0 wrap-break-words leading-4 max-md:leading-6 pointer-fine:truncate pointer-fine:group-hover/nav:whitespace-normal pointer-fine:group-focus-within/nav:whitespace-normal", labelClassName, active ? "font-bold" : typeof link.count === "number" && link.count > 0 ? "font-bold" : "font-[450]")}>{link.label}</span>}
       {!minimal && typeof link.count === "number" && link.count > 0 && (
         <span className={cn("ml-auto mr-3 rounded-full px-2 py-0.5 text-xs font-semibold text-neutral-700", wrap && "shrink-0 py-0 leading-5", onEdit && "[@media(hover:hover)]:group-focus-within/nav:invisible [@media(hover:hover)]:group-hover/nav:invisible", active ? "font-semibold" : "font-normal")}>

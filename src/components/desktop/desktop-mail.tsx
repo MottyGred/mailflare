@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCompose } from "@/components/compose/compose-context";
-import { Archive, CalendarDays, Download, ExternalLink, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
+import { Archive, BrandCalendar, Download, ExternalLink, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -127,7 +127,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 							/>
 						);
 					})}
-					<FolderRow dense icon={CalendarDays} label={t("mobile.nav.calendar")} selected={section === "calendar"} onClick={() => onSection("calendar")} />
+					<FolderRow dense icon={BrandCalendar} label={t("mobile.nav.calendar")} selected={section === "calendar"} onClick={() => onSection("calendar")} />
 				</ul>
 
 				<h3 className="mt-4 px-3 pb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("mobile.folders.mine")}</h3>

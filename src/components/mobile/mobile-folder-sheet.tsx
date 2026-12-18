@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
-import { Archive, Check, FileText, Folder, FolderPlus, Inbox, Send, ShieldAlert, Star, Trash2 } from "@/components/icons";
+import { BrandArchived, BrandDrafts, BrandInbox, BrandSent, BrandSpam, BrandStarred, BrandTrash, Check, Folder, FolderPlus } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { getMailboxAddress } from "@/components/mailbox-selector-utils";
@@ -17,13 +17,13 @@ import { createFolder, useMobileCounts, useMobileFolders, type MobileFolder } fr
 type IconType = ComponentType<{ className?: string; weight?: "fill"; style?: React.CSSProperties }>;
 
 export const SYSTEM_BOX_ICON: Record<MobileSystemBox, IconType> = {
-	inbox: Inbox,
-	starred: Star,
-	sent: Send,
-	drafts: FileText,
-	archived: Archive,
-	spam: ShieldAlert,
-	trash: Trash2,
+	inbox: BrandInbox,
+	starred: BrandStarred,
+	sent: BrandSent,
+	drafts: BrandDrafts,
+	archived: BrandArchived,
+	spam: BrandSpam,
+	trash: BrandTrash,
 };
 
 export const SYSTEM_BOX_LABEL = {

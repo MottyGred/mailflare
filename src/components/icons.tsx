@@ -158,6 +158,8 @@ import type { IconProps, LucideIcon } from "./icons-types";
 import { createIcon } from "./icons-utils";
 
 export type { IconNode, IconProps, LucideIcon } from "./icons-types";
+export { BrandArchived, BrandCalendar, BrandDrafts, BrandIcon, BrandInbox, BrandSent, BrandSpam, BrandStarred, BrandTrash } from "./brand-nav-icons";
+export { brandIconForHref, type BrandIconName } from "./brand-nav-icons-utils";
 
 export const HamburgerMenuIcon = forwardRef<SVGSVGElement, IconProps>(
 	({ size = 24, strokeWidth: _strokeWidth, absoluteStrokeWidth: _abs, weight: _weight, ...props }, ref) => (
