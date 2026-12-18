@@ -138,7 +138,18 @@ export default function DomainItemCard({
               <StatusIcon ok={item.status === "active"} className="h-3 w-3" />
               {item.status === "active" ? t("dns.status.active") : item.status === "pending" ? t("dns.status.pending") : item.status}
             </Badge>
-            {mailOff ? null : item.receivingProvider === "cloudflare" ? (
+            {mailOff ? null : item.externalCloudflare ? (
+              <>
+                <Badge variant="success" className="gap-1">
+                  <StatusIcon ok className="h-3 w-3" />
+                  {t("domains.badge.receivingVia", { provider: t("domains.badge.externalCloudflare") })}
+                </Badge>
+                <Badge variant="success" className="gap-1">
+                  <StatusIcon ok className="h-3 w-3" />
+                  {t("domains.badge.sendingVia", { provider: t("domains.badge.externalCloudflare") })}
+                </Badge>
+              </>
+            ) : item.receivingProvider === "cloudflare" ? (
               <Badge
                 variant={routingOk ? "success" : "warning"}
                 className="gap-1"
@@ -156,7 +167,7 @@ export default function DomainItemCard({
                 {t("domains.badge.receivingVia", { provider: nameOf(item.receivingProvider) })}
               </Badge>
             )}
-            {mailOff ? null : item.sendingProvider === "resend" || item.sendingProvider === "ses" || viaConnector ? (
+            {mailOff || item.externalCloudflare ? null : item.sendingProvider === "resend" || item.sendingProvider === "ses" || viaConnector ? (
               <Badge variant={statusVariant(provider.sendingReady)} className="gap-1">
                 {provider.sendingReady !== null && <StatusIcon ok={provider.sendingReady} className="h-3 w-3" />}
                 {t("domains.badge.sendingVia", { provider: nameOf(item.sendingProvider) })}

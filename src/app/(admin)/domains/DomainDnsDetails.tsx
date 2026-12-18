@@ -41,7 +41,9 @@ export default function DomainDnsDetails({
 	}
 	const manual = domain.zoneId === "manual" && !domain.dnsSkipped;
 	// Nothing can create records for these, so list them instead of offering a setup button.
-	const byHand = domain.zoneId === "manual" && (!domain.dnsSkipped || !platform.managesDns);
+	// A domain in another Cloudflare account is changed in that account, never with this install's token.
+	const external = !!domain.externalCloudflare;
+	const byHand = external || (domain.zoneId === "manual" && (!domain.dnsSkipped || !platform.managesDns));
 	const setupRecords = domainSetupRecords(domain);
 	const manualRecords = domain.zoneId === "manual"
 		? dns.routing.missing.filter((record) => record.type === "MX" ? setupRecords.includes("mx") : !record.content?.startsWith("v=spf1") || setupRecords.includes("spf"))
@@ -158,7 +160,7 @@ export default function DomainDnsDetails({
 					</ul>
 					{byHand && (
 						<p className="mt-3 text-xs text-neutral-500">
-							{t("domains.manualDnsNote")}
+							{t(external ? "domains.external.dnsNote" : "domains.manualDnsNote")}
 						</p>
 					)}
 					{manualRecords.length > 0 && (
@@ -168,6 +170,12 @@ export default function DomainDnsDetails({
 				</section>
 			)}
 			{/* A send-as domain only sends: its mail still arrives wherever its MX points, so nothing here touches receiving. */}
+			{external ? (
+				<section className="mt-6">
+					<h2 className="text-base font-semibold text-neutral-900">{t("domains.badge.externalCloudflare")}</h2>
+					<p className="mt-0.5 text-sm text-neutral-500">{t("domains.external.connected")}</p>
+				</section>
+			) : <>
 			{!domain.sendAs && <ReceivingSetupSection
 				key={`receiving-${recheckVersion}`}
 				domain={domain}
@@ -188,6 +196,7 @@ export default function DomainDnsDetails({
 				cloudflareConfig={cloudflareConfig}
 				cloudflareOk={!!sendingOk && (!needsDkim || audit?.dkim.status === "ok")}
 			/>
+			</>}
 			<PluginSlot name="domains.detail" domain={domain} runtime={platform.runtime} />
 		</div>
 		</SetupSnapshotContext.Provider>
