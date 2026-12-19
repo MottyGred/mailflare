@@ -116,6 +116,19 @@ Tools: `get_calendars`, `get_schedule`, `search_events`, `get_event`, `find_free
 
 Create a separate key in **Admin → API keys**. It manages domains, accounts, mailboxes and storage, but cannot read mail. See [API](api.md#account-and-mailbox-management).
 
+Another Claude can use these tools to set up mail for a client from start to finish:
+
+| Tool and action | What it does |
+| --- | --- |
+| `manage_domains` `create` | Adds a domain whose zone is in this installation's Cloudflare account. |
+| `manage_domains` `connect_external` | Adds a domain whose zone is in another Cloudflare account. `data`: `hostname`, `accountId`, `token` (made in that account), `replaceMx?`. Same as **Domains → Domain in another Cloudflare account**. |
+| `manage_accounts` `create` | Creates a login with its mailbox and aliases. Pass `useAllDomains: false` for a client. |
+| `manage_mailboxes` `create` | Adds a mailbox. `useAllDomains` is optional (default `true`); pass `false` so the address exists only on its own domain. |
+| `manage_mailboxes` `aliases`, `add_alias`, `remove_alias` | Lists, adds (`{ domainId, localPart }`) and removes (`{ aliasId }`) a mailbox's extra addresses, with their Cloudflare routing rules. |
+| `manage_smtp` `settings`, `create`, `list`, `revoke` | SMTP for apps through Cloudflare Email Service (`smtp.mx.cloudflare.net`, port 465 SSL/TLS, user `api_token`). `create` makes a Cloudflare token with only **Email Sending · Edit** in the account that owns the domain and returns the password once; Mailflare keeps only its id and name. Needs the **Domains** permission. |
+
+`manage_smtp` `create` needs **Account · Account API Tokens · Edit** on the Cloudflare token Mailflare holds for that account (`CF_TOKEN`, or the token of a domain in another account). Without it the answer lists the steps to make the token in the dashboard. An SMTP token can send as any onboarded domain of its account, and an account on Workers Free only delivers to verified addresses.
+
 ## Add outside MCP servers to the assistant
 
 The chat assistant can use remote MCP servers (Streamable HTTP, public `https://`).

@@ -185,7 +185,8 @@ Accounts need a Pro or Team license; shared mailboxes need Team. A key reaches o
 
 - `provider` is `backblaze`, `s3`, `r2` or `files` ([storage setup](deployment.md#object-storage-r2-backblaze-b2-or-aws-s3)).
 - Admin keys may set `forwardingEmail` without extra confirmation, except on the owner's own account (`403 verification_required`; use the web app).
-- With **Allow MCP access**, admin keys offer `manage_domains`, `manage_accounts`, `manage_mailboxes`, `manage_storage` on `/mcp`. No mail tools.
+- With **Allow MCP access**, admin keys offer `manage_domains` (with `connect_external`), `manage_accounts`, `manage_mailboxes` (with aliases), `manage_smtp` (Domains permission), `manage_storage`, `manage_plugins` and `manage_backups` on `/mcp`. No mail tools. See [admin tools](email-assistant-and-mcp.md#admin-tools).
+- `POST /api/v1/mailboxes` accepts `useAllDomains` (default `true`).
 
 ### Create an account with aliases
 
