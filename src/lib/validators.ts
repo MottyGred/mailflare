@@ -264,6 +264,8 @@ export const mailboxSchema = z.object({
 	localPart: z.string().min(1).max(64).regex(/^[a-zA-Z0-9._%-]+$/, "Names cannot contain +, which is reserved for tags (name+tag@)"),
 	displayName: z.string().optional(),
 	type: z.enum(["personal", "shared"]).optional(),
+	// Admin API/MCP: omitted keeps the old behaviour (the address on every domain of the admin).
+	useAllDomains: z.boolean().optional(),
 });
 
 export const updateManagedAccountSchema = z.object({

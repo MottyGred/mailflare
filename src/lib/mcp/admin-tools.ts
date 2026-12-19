@@ -13,6 +13,14 @@ import { GET as getStorage, POST as testStorage } from "@/app/api/v1/storage/rou
 import { GET as listBackupsRoute } from "@/app/api/v1/backups/route";
 import { POST as restoreBackupRoute } from "@/app/api/v1/backups/restore/route";
 import { GET as listPlugins, POST as changePlugins } from "@/app/api/v1/plugins/route";
+import { canManageDomains } from "@/lib/auth/admin";
+import { getEnv } from "@/lib/cloudflare";
+import { getDomainProvisioningError } from "@/lib/domains/errors";
+import { connectExternalCloudflareDomain, ExternalCloudflareError } from "@/lib/domains/external-cloudflare";
+import { EXTERNAL_TOKEN_PERMISSIONS, parseExternalCloudflareInput } from "@/lib/domains/external-cloudflare-utils";
+import { isPublicHttps } from "@/lib/domains/public-origin";
+import { addAdminMailboxAlias, AliasError, listAdminMailboxAliases, removeAdminMailboxAlias } from "@/lib/mailboxes/admin-aliases";
+import { createSmtpToken, getSmtpSettings, listSmtpTokens, revokeSmtpToken, SmtpSetupError } from "@/lib/smtp/cloudflare-smtp";
 import type { McpPrincipal } from "./types";
 
 const adminInput = z.object({
@@ -38,9 +46,32 @@ function adminRequest(baseUrl: string, path: string, authorization: string, meth
 	});
 }
 
-export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal, baseUrl: string, authorization: string) {
+function knownError(error: unknown, fallback: string) {
+	if (error instanceof SmtpSetupError) return result({ error: error.message, status: error.status, ...(error.manualSteps ? { manualSteps: error.manualSteps } : {}) }, true);
+	if (error instanceof AliasError || error instanceof ExternalCloudflareError) return result({ error: error.message, status: error.status }, true);
+	return result({ error: error instanceof Error ? error.message : fallback }, true);
+}
+
+/** Adds a domain whose zone lives in another Cloudflare account, as Domains → "Domain in another Cloudflare account" does. */
+async function connectExternalDomain(env: CloudflareEnv, principal: McpPrincipal, baseUrl: string, data: Record<string, unknown> | undefined) {
+	if (!canManageDomains(principal.user)) return result({ error: "This key's owner cannot manage domains" }, true);
+	const parsed = parseExternalCloudflareInput(data ?? {});
+	if (!parsed.ok) return result({ error: parsed.error, tokenPermissions: EXTERNAL_TOKEN_PERMISSIONS }, true);
+	if (!isPublicHttps(baseUrl)) return result({ error: "Call this MCP server at its public https address: the relay Worker posts mail back to it" }, true);
+	try {
+		const connected = await connectExternalCloudflareDomain(env, principal.user.id, parsed.value, baseUrl);
+		return result({ domain: { id: connected.domain.id, hostname: connected.domain.hostname, status: connected.domain.status }, sendingEnabled: connected.sendingEnabled });
+	} catch (error) {
+		if (error instanceof ExternalCloudflareError) return result({ error: error.message, status: error.status, tokenPermissions: EXTERNAL_TOKEN_PERMISSIONS }, true);
+		const failure = getDomainProvisioningError(error, "Failed to connect the domain");
+		return result({ error: failure.message, code: failure.code, status: failure.status }, true);
+	}
+}
+
+export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal, baseUrl: string, authorization: string, env?: CloudflareEnv) {
+	const runtimeEnv = () => env ?? getEnv();
 	if (principal.scopes.includes("domains")) server.registerTool("manage_domains", {
-		description: "List, inspect, create, or delete domains and inspect or set up DNS records. Actions: list, get, create, delete_preview, delete, cancel_delete, dns, setup_dns. Pass id for a domain action and data for create or setup_dns. delete schedules the removal 7 days ahead; its data is { mailboxes: { <mailboxId>: { action: \"move\", domainId } | { action: \"delete\" } } }, one entry per mailbox listed by delete_preview.",
+		description: "List, inspect, create, or delete domains and inspect or set up DNS records. Actions: list, get, create, connect_external, delete_preview, delete, cancel_delete, dns, setup_dns. Pass id for a domain action and data for create or setup_dns. create adds a domain whose zone is in this installation's own Cloudflare account. connect_external adds a domain whose zone is in ANOTHER Cloudflare account (a client's): data { hostname, accountId (32 hex chars from that account's overview page), token (API token made in that account; the error lists the permissions it needs), replaceMx? (true replaces existing MX records, e.g. from Zoho or Hostinger; ask the admin first) }; it uploads a relay Worker there and turns on Email Routing and Email Sending. That account must be on Workers Paid to send to anyone. delete schedules the removal 7 days ahead; its data is { mailboxes: { <mailboxId>: { action: \"move\", domainId } | { action: \"delete\" } } }, one entry per mailbox listed by delete_preview.",
 		inputSchema: adminInput,
 	}, async ({ action, id, data }) => {
 		if (!principal.scopes.includes("domains")) return result({ error: "Permission denied" }, true);
@@ -51,6 +82,7 @@ export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal
 				case "list": return responseResult(await listDomains(adminRequest(baseUrl, path, authorization)));
 				case "get": return responseResult(await getDomain(adminRequest(baseUrl, path, authorization), { params: Promise.resolve({ id: id! }) }));
 				case "create": return responseResult(await createDomain(adminRequest(baseUrl, path, authorization, "POST", data ?? {})));
+				case "connect_external": return connectExternalDomain(runtimeEnv(), principal, baseUrl, data);
 				case "delete": return responseResult(await deleteDomain(adminRequest(baseUrl, path, authorization, "DELETE", data), { params: Promise.resolve({ id: id! }) }));
 				case "delete_preview": return responseResult(await previewDomainDeletion(adminRequest(baseUrl, `${path}/deletion`, authorization), { params: Promise.resolve({ id: id! }) }));
 				case "cancel_delete": return responseResult(await cancelDomainDeletion(adminRequest(baseUrl, `${path}/deletion`, authorization, "DELETE"), { params: Promise.resolve({ id: id! }) }));
@@ -59,6 +91,27 @@ export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal
 				default: return result({ error: "Unknown action" }, true);
 			}
 		} catch (error) { return result({ error: error instanceof Error ? error.message : "Domain action failed" }, true); }
+	});
+
+	if (principal.scopes.includes("domains")) server.registerTool("manage_smtp", {
+		description: "SMTP for apps (websites, ERPs, scanners) that must send as a domain through Cloudflare Email Service: host smtp.mx.cloudflare.net, port 465 SSL/TLS, username api_token, password a Cloudflare API token with Email Sending Edit. Actions (id = domain id): settings (host, port, user and the domain's addresses; no secret); create (makes an account-owned token with only Email Sending Edit in the Cloudflare account that owns the domain and returns the password ONCE; data { name?, expiresInDays? }); list (tokens created here, without values); revoke (data { tokenId }). The token can send as any onboarded domain of that account, so create one per app and only when the admin asked. Give the password only to the admin, never put it in an email. If MailDesign's own Cloudflare token cannot create tokens, the error carries manualSteps for the dashboard.",
+		inputSchema: adminInput,
+	}, async ({ action, id, data }) => {
+		if (!principal.scopes.includes("domains")) return result({ error: "Permission denied" }, true);
+		if (!canManageDomains(principal.user)) return result({ error: "This key's owner cannot manage domains" }, true);
+		if (!id) return result({ error: "Domain id required (manage_domains list)" }, true);
+		try {
+			switch (action) {
+				case "settings": return result(await getSmtpSettings(runtimeEnv(), principal.user.id, id));
+				case "create": return result(await createSmtpToken(runtimeEnv(), principal.user.id, id, { name: data?.name, expiresInDays: data?.expiresInDays }));
+				case "list": return result({ tokens: await listSmtpTokens(runtimeEnv(), principal.user.id, id) });
+				case "revoke": {
+					if (typeof data?.tokenId !== "string") return result({ error: "Pass data { tokenId } from list" }, true);
+					return result(await revokeSmtpToken(runtimeEnv(), principal.user.id, id, data.tokenId));
+				}
+				default: return result({ error: "Unknown action" }, true);
+			}
+		} catch (error) { return knownError(error, "SMTP action failed"); }
 	});
 
 	if (principal.scopes.includes("accounts")) server.registerTool("manage_accounts", {
@@ -80,11 +133,11 @@ export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal
 	});
 
 	if (principal.scopes.includes("mailboxes")) server.registerTool("manage_mailboxes", {
-		description: "List, inspect, create, update, or delete mailboxes. These actions manage mailbox configuration, not message content. Actions: list, get, create, update, delete. Pass id for get, update, or delete and data for create or update.",
+		description: "List, inspect, create, update, or delete mailboxes. These actions manage mailbox configuration, not message content. Actions: list, get, create, update, delete, aliases, add_alias, remove_alias. Pass id (the mailbox id) for every action but list and create, and data for create, update, add_alias and remove_alias. create data: { domainId, localPart, displayName?, ownerUserId? (an account you created), type?: personal|shared, useAllDomains? }; useAllDomains defaults to true, which also gives the mailbox this address on every one of your domains: pass false for a client's mailbox. add_alias data: { domainId, localPart } (an extra address delivered to this mailbox, which can also send as it). remove_alias data: { aliasId } from aliases.",
 		inputSchema: adminInput,
 	}, async ({ action, id, data }) => {
 		if (!principal.scopes.includes("mailboxes")) return result({ error: "Permission denied" }, true);
-		if (["get", "update", "delete"].includes(action) && !id) return result({ error: "Mailbox id required" }, true);
+		if (["get", "update", "delete", "aliases", "add_alias", "remove_alias"].includes(action) && !id) return result({ error: "Mailbox id required" }, true);
 		const path = id ? `/api/v1/mailboxes/${encodeURIComponent(id)}` : "/api/v1/mailboxes";
 		try {
 			switch (action) {
@@ -93,9 +146,12 @@ export function registerAdminMcpTools(server: McpServer, principal: McpPrincipal
 				case "create": return responseResult(await createMailbox(adminRequest(baseUrl, path, authorization, "POST", data ?? {})));
 				case "update": return responseResult(await updateMailbox(adminRequest(baseUrl, path, authorization, "PATCH", data ?? {}), { params: Promise.resolve({ id: id! }) }));
 				case "delete": return responseResult(await deleteMailbox(adminRequest(baseUrl, path, authorization, "DELETE"), { params: Promise.resolve({ id: id! }) }));
+				case "aliases": return result({ aliases: await listAdminMailboxAliases(runtimeEnv(), principal.user.id, id!) });
+				case "add_alias": return result(await addAdminMailboxAlias(runtimeEnv(), principal.user.id, id!, data ?? {}));
+				case "remove_alias": return result(await removeAdminMailboxAlias(runtimeEnv(), principal.user.id, id!, data?.aliasId));
 				default: return result({ error: "Unknown action" }, true);
 			}
-		} catch (error) { return result({ error: error instanceof Error ? error.message : "Mailbox action failed" }, true); }
+		} catch (error) { return knownError(error, "Mailbox action failed"); }
 	});
 
 	if (principal.scopes.includes("storage")) server.registerTool("manage_storage", {
