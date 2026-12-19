@@ -1,8 +1,12 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { domains } from "@/db/schema";
 import { summariseDns, type DnsStatusSummary } from "@/lib/dns-status";
 import { auditDomainDns, type DomainDnsAudit } from "@/lib/domains/dns-audit";
 import { isInboundMxPublished } from "@/lib/domains/receiving-dns";
 import { getDomainDns, type DomainDnsView } from "@/lib/domains/service";
 import type { DomainRow } from "@/lib/domains/types";
+import { refreshedRoutingStatus } from "@/lib/domains/utils";
 
 export type DomainDnsViewWithAudit = DomainDnsView & { audit: DomainDnsAudit };
 
@@ -44,10 +48,23 @@ export async function getDomainDnsView(
 		if (saved) return saved;
 	}
 	const dns = await getDomainDns(env, domain);
+	await storeRoutingStatus(env, domain, dns.routing.status);
 	const audit = await auditDomainDns(domain.hostname, dns, domain.sendingProvider);
 	const view = { ...dns, audit };
 	await save(env, domain, "view", view);
 	return view;
+}
+
+/** Keeps the stored routing status in step with what Cloudflare reports now; a failed write only warns. */
+async function storeRoutingStatus(env: CloudflareEnv, domain: DomainRow, live: string | undefined): Promise<void> {
+	const next = refreshedRoutingStatus(domain.routingStatus, live);
+	if (!next) return;
+	try {
+		await getDb(env).update(domains).set({ routingStatus: next }).where(eq(domains.id, domain.id));
+		domain.routingStatus = next;
+	} catch (error) {
+		console.warn("Failed to store the routing status", error);
+	}
 }
 
 /** Whether mail for the domain can arrive; null when DNS could not be checked (which is not saved). */
