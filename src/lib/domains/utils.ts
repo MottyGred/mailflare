@@ -45,3 +45,16 @@ export function domainListOwnerIds(user: { id: string; canManageMailboxes: boole
 		? [user.id, user.createdByUserId]
 		: [user.id];
 }
+
+/**
+ * The routing status to store after a live read of the zone, or null to leave
+ * the row alone. The stored value is a snapshot from when the domain was added
+ * and can be stuck on a transient state ("misconfigured/locked" while MX records
+ * were being swapped), so a fresh check replaces it. Manual and external
+ * domains keep their own markers, and an empty live value changes nothing.
+ */
+export function refreshedRoutingStatus(stored: string | null | undefined, live: string | null | undefined): string | null {
+	if (!live) return null;
+	if (stored === "manual" || stored === "external") return null;
+	return stored === live ? null : live;
+}
