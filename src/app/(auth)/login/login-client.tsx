@@ -11,7 +11,6 @@ import {
 } from "@simplewebauthn/browser";
 import { ArrowLeft, KeyRound, Loader2, LockKeyhole, Mail } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
-import { AppSlot } from "@/plugins/app-pages";
 import { WaveAuthShell } from "@/components/auth/wave/wave-auth-shell";
 import {
   EnvelopeTile,
@@ -51,8 +50,6 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
   const [codeMode, setCodeMode] = useState<"otp" | "text">("otp");
   // Set once signed in, while the mailbox opens behind the success badge.
   const [signedIn, setSignedIn] = useState(false);
-  // Set while another kind of account is being added: its app shows its own sign-in instead of this form.
-  const [externalAccount, setExternalAccount] = useState(false);
 
   const finish = useCallback((redirect?: string) => {
     setSignedIn(true);
@@ -374,8 +371,9 @@ export function LoginClient({ adding = false }: { adding?: boolean }) {
       title={adding ? t("auth.addAnother") : t("auth.wave.welcome")}
       description={adding ? t("auth.addDescription") : t("auth.wave.welcomeDescription")}
     >
-      {adding && <AppSlot app="email-client" name="provider-picker" onExternal={setExternalAccount} />}
-      <form method="post" onSubmit={onSubmit} className="space-y-6" hidden={externalAccount}>
+      {/* MailDesign: "Add another account" adds another MailDesign login only. The Email accounts app's
+          Gmail/IMAP picker is left out here (it was untranslated and confusing); that app keeps its own page. */}
+      <form method="post" onSubmit={onSubmit} className="space-y-6">
         <div>
           <WaveField
             id="email"
