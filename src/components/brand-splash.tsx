@@ -7,7 +7,7 @@ type StatusBarPlugin = {
 	setStyle?: (options: { style: "DARK" | "LIGHT" }) => Promise<void>;
 };
 
-function statusBar(): StatusBarPlugin | null {
+export function statusBar(): StatusBarPlugin | null {
 	if (typeof window === "undefined") return null;
 	const capacitor = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: Record<string, unknown> } }).Capacitor;
 	if (!capacitor?.isNativePlatform?.()) return null;

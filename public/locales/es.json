@@ -3710,5 +3710,21 @@
 	"domains.external.connecting": "Conectando…",
 	"domains.external.replaceMx": "¿Reemplazarlos por los de Cloudflare? El correo dejará de llegar al servicio actual.",
 	"domains.external.replaceMxConfirm": "Reemplazar",
-	"domains.external.mxKept": "No se agregó el dominio. Se mantuvieron sus registros de correo actuales."
+	"domains.external.mxKept": "No se agregó el dominio. Se mantuvieron sus registros de correo actuales.",
+	"auth.wave.welcome": "Bienvenido de nuevo",
+	"auth.wave.welcomeDescription": "Retoma justo donde lo dejaste.",
+	"auth.wave.orContinue": "o continúa con",
+	"auth.wave.showPassword": "Mostrar contraseña",
+	"auth.wave.hidePassword": "Ocultar contraseña",
+	"auth.wave.otpTitle": "Revisa tu app de autenticación",
+	"auth.wave.otpDescription": "Escribe el código de 6 dígitos que muestra tu app de autenticación.",
+	"auth.wave.recoveryTitle": "Usa un código de recuperación",
+	"auth.wave.recoveryDescription": "Escribe uno de los códigos de recuperación que guardaste al activar la verificación en dos pasos.",
+	"auth.wave.retryTitle": "Intentemos de nuevo",
+	"auth.wave.checking": "Verificando tu código",
+	"auth.wave.verified": "¡Verificado!",
+	"auth.wave.signedIn": "¡Listo, ya entraste!",
+	"auth.wave.opening": "Abriendo tu buzón…",
+	"auth.wave.useRecovery": "Usar un código de recuperación",
+	"auth.wave.useAuthenticator": "Usar el código de la app"
 }

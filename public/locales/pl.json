@@ -3715,5 +3715,21 @@
 	"home.step2Title": "We set everything up",
 	"home.step2Body": "We connect your domain, create the mailboxes and move your old mail if you want.",
 	"home.step3Title": "Your team starts writing",
-	"home.step3Body": "Everyone signs in to {app} on the web, on Android or on Windows."
+	"home.step3Body": "Everyone signs in to {app} on the web, on Android or on Windows.",
+	"auth.wave.welcome": "Welcome back",
+	"auth.wave.welcomeDescription": "Pick up right where you left off.",
+	"auth.wave.orContinue": "or continue with",
+	"auth.wave.showPassword": "Show password",
+	"auth.wave.hidePassword": "Hide password",
+	"auth.wave.otpTitle": "Check your authenticator",
+	"auth.wave.otpDescription": "Enter the 6-digit code from your authenticator app.",
+	"auth.wave.recoveryTitle": "Use a recovery code",
+	"auth.wave.recoveryDescription": "Type one of the recovery codes you saved when you turned on two-step verification.",
+	"auth.wave.retryTitle": "Let's try again",
+	"auth.wave.checking": "Checking your code",
+	"auth.wave.verified": "You're verified",
+	"auth.wave.signedIn": "You're in",
+	"auth.wave.opening": "Opening your mailbox…",
+	"auth.wave.useRecovery": "Use a recovery code instead",
+	"auth.wave.useAuthenticator": "Use the authenticator code instead"
 }

@@ -3689,5 +3689,21 @@
 	"domains.external.connecting": "Connecting…",
 	"domains.external.replaceMx": "Replace them with Cloudflare's? Mail will stop going to the current service.",
 	"domains.external.replaceMxConfirm": "Replace",
-	"domains.external.mxKept": "The domain was not added. Its current mail records were kept."
+	"domains.external.mxKept": "The domain was not added. Its current mail records were kept.",
+	"auth.wave.welcome": "Welcome back",
+	"auth.wave.welcomeDescription": "Pick up right where you left off.",
+	"auth.wave.orContinue": "or continue with",
+	"auth.wave.showPassword": "Show password",
+	"auth.wave.hidePassword": "Hide password",
+	"auth.wave.otpTitle": "Check your authenticator",
+	"auth.wave.otpDescription": "Enter the 6-digit code from your authenticator app.",
+	"auth.wave.recoveryTitle": "Use a recovery code",
+	"auth.wave.recoveryDescription": "Type one of the recovery codes you saved when you turned on two-step verification.",
+	"auth.wave.retryTitle": "Let's try again",
+	"auth.wave.checking": "Checking your code",
+	"auth.wave.verified": "You're verified",
+	"auth.wave.signedIn": "You're in",
+	"auth.wave.opening": "Opening your mailbox…",
+	"auth.wave.useRecovery": "Use a recovery code instead",
+	"auth.wave.useAuthenticator": "Use the authenticator code instead"
 }
