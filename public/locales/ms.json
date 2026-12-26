@@ -354,6 +354,7 @@
 	"attachment.loadFailed": "Tidak dapat memuatkan lampiran ini",
 	"attachment.unsupported": "Jenis fail ini tidak dapat dipratonton dengan selamat dalam pelayar.",
 	"attachment.download": "Muat turun",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Muat turun semua",
 	"attachment.saveToDrive": "Simpan ke Drive",
 	"attachment.savedToDrive": "Disimpan ke Drive",

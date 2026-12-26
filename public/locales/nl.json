@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "Deze bijlage kan niet worden geladen",
 	"attachment.unsupported": "Dit bestandstype kan niet veilig in de browser worden bekeken.",
 	"attachment.download": "Downloaden",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Alles downloaden",
 	"attachment.saveToDrive": "Opslaan in Drive",
 	"attachment.savedToDrive": "Opgeslagen in Drive",

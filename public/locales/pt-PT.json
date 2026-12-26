@@ -360,6 +360,7 @@
 	"attachment.loadFailed": "Não foi possível carregar este anexo",
 	"attachment.unsupported": "Este tipo de ficheiro não pode ser visualizado com segurança no navegador.",
 	"attachment.download": "Transferir",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Transferir tudo",
 	"attachment.saveToDrive": "Guardar no Drive",
 	"attachment.savedToDrive": "Guardado no Drive",

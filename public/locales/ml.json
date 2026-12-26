@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "ഈ അറ്റാച്ച്‌മെന്റ് ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല",
 	"attachment.unsupported": "ഈ ഫയൽ തരം ബ്രൗസറിൽ സുരക്ഷിതമായി പ്രിവ്യൂ ചെയ്യാൻ കഴിയില്ല.",
 	"attachment.download": "ഡൗൺലോഡ് ചെയ്യുക",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "എല്ലാം ഡൗൺലോഡ് ചെയ്യുക",
 	"attachment.saveToDrive": "Drive-ലേക്ക് സേവ് ചെയ്യുക",
 	"attachment.savedToDrive": "Drive-ലേക്ക് സേവ് ചെയ്തു",

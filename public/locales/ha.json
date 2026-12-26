@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "Ba a iya loda wannan haɗe-haɗe ba",
 	"attachment.unsupported": "Ba za a iya duba samfotin wannan nau'in fayil lafiya a mai bincike ba.",
 	"attachment.download": "Sauke",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Sauke duk",
 	"attachment.saveToDrive": "Ajiye a Drive",
 	"attachment.savedToDrive": "An ajiye a Drive",

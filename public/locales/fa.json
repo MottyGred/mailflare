@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "بارگذاری این پیوست ممکن نشد",
 	"attachment.unsupported": "این نوع فایل را نمی‌توان به‌طور امن در مرورگر پیش‌نمایش داد.",
 	"attachment.download": "دانلود",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "دانلود همه",
 	"attachment.saveToDrive": "ذخیره در Drive",
 	"attachment.savedToDrive": "در Drive ذخیره شد",

@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "මෙම ඇමුණුම පූරණය කළ නොහැකි විය",
 	"attachment.unsupported": "මෙම ගොනු වර්ගය බ්‍රවුසරයේ ආරක්ෂිතව පෙරදසුන් කළ නොහැක.",
 	"attachment.download": "බාගන්න",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "සියල්ල බාගන්න",
 	"attachment.saveToDrive": "Drive වෙත සුරකින්න",
 	"attachment.savedToDrive": "Drive වෙත සුරකින ලදී",

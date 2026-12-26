@@ -354,6 +354,7 @@
 	"attachment.loadFailed": "ไม่สามารถโหลดไฟล์แนบนี้ได้",
 	"attachment.unsupported": "ไม่สามารถดูตัวอย่างไฟล์ประเภทนี้ในเบราว์เซอร์ได้อย่างปลอดภัย",
 	"attachment.download": "ดาวน์โหลด",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "ดาวน์โหลดทั้งหมด",
 	"attachment.saveToDrive": "บันทึกไปยัง Drive",
 	"attachment.savedToDrive": "บันทึกไปยัง Drive แล้ว",

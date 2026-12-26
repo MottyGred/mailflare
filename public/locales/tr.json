@@ -346,6 +346,7 @@
 	"attachment.loadFailed": "Bu ek yüklenemedi",
 	"attachment.unsupported": "Bu dosya türü tarayıcıda güvenli şekilde önizlenemez.",
 	"attachment.download": "İndir",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Tümünü indir",
 	"attachment.saveToDrive": "Drive'a kaydet",
 	"attachment.savedToDrive": "Drive'a kaydedildi",

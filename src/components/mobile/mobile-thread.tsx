@@ -18,6 +18,7 @@ import { resolveEmailCidUrls } from "@/lib/email/html";
 import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { ThreadMessage } from "@/hooks/types";
+import { AttachmentViewer } from "./attachment-viewer";
 import { MobileFolderSheet } from "./mobile-folder-sheet";
 import { senderLabel } from "./mobile-message-row";
 import type { MobileBox } from "./mobile-utils";
@@ -64,6 +65,7 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 }) {
 	const { t } = useLanguage();
 	const { body, loading, failed } = useMessageBody(message, open);
+	const [viewing, setViewing] = useState<ThreadMessage["attachments"][number] | null>(null);
 	const name = senderLabel(message);
 	const recipients = splitEmailAddressList(message.toAddr)
 		.map((entry) => ownAddresses.has(getEmailAddress(entry).toLowerCase()) ? t("mobile.thread.me") : getEmailDisplayName(entry));
@@ -112,17 +114,18 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 						<ul className="mt-4 grid grid-cols-2 gap-2">
 							{files.map((file) => (
 								<li key={file.id}>
-									<a href={`/api/messages/${message.id}/attachments/${file.id}`} className="flex items-center gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-2 text-xs text-fg-body active:bg-surface-muted">
+									<Button variant="ghost" onClick={() => setViewing(file)} className="h-auto w-full justify-start gap-2 rounded-xl border border-line bg-surface-subtle px-3 py-2 text-left text-xs font-normal text-fg-body hover:bg-surface-muted active:bg-surface-muted">
 										<Paperclip className="h-4 w-4 shrink-0 text-accent" />
 										<span className="min-w-0">
 											<span className="block truncate font-medium">{file.filename}</span>
 											<span className="block text-fg-muted">{Math.max(1, Math.round(file.size / 1024))} KB</span>
 										</span>
-									</a>
+									</Button>
 								</li>
 							))}
 						</ul>
 					)}
+					<AttachmentViewer file={viewing} messageId={message.id} onClose={() => setViewing(null)} />
 				</div>
 			)}
 		</article>

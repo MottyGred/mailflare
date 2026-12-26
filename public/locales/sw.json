@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "Imeshindwa kupakia kiambatisho hiki",
 	"attachment.unsupported": "Aina hii ya faili haiwezi kuhakikiwa mapema kwa usalama kwenye kivinjari.",
 	"attachment.download": "Pakua",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Pakua zote",
 	"attachment.saveToDrive": "Hifadhi kwenye Drive",
 	"attachment.savedToDrive": "Imehifadhiwa kwenye Drive",
