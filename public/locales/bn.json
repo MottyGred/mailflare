@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "এই সংযুক্তি লোড করা যায়নি",
 	"attachment.unsupported": "এই ধরনের ফাইল ব্রাউজারে নিরাপদে প্রিভিউ করা যায় না।",
 	"attachment.download": "ডাউনলোড",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "সব ডাউনলোড করুন",
 	"attachment.saveToDrive": "Drive-এ সংরক্ষণ করুন",
 	"attachment.savedToDrive": "Drive-এ সংরক্ষণ করা হয়েছে",

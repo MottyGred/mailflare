@@ -350,6 +350,7 @@
 	"attachment.loadFailed": "Không thể tải tệp đính kèm này",
 	"attachment.unsupported": "Không thể xem trước loại tệp này một cách an toàn trong trình duyệt.",
 	"attachment.download": "Tải xuống",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Tải xuống tất cả",
 	"attachment.saveToDrive": "Lưu vào Drive",
 	"attachment.savedToDrive": "Đã lưu vào Drive",

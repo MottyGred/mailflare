@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "یہ منسلکہ لوڈ نہیں ہو سکا",
 	"attachment.unsupported": "اس قسم کی فائل کا براؤزر میں محفوظ پیش منظر نہیں دیکھا جا سکتا۔",
 	"attachment.download": "ڈاؤن لوڈ",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "سب ڈاؤن لوڈ کریں",
 	"attachment.saveToDrive": "Drive میں محفوظ کریں",
 	"attachment.savedToDrive": "Drive میں محفوظ ہو گیا",

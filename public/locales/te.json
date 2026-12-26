@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "ఈ అటాచ్‌మెంట్‌ను లోడ్ చేయలేకపోయాం",
 	"attachment.unsupported": "ఈ ఫైల్ రకాన్ని బ్రౌజర్‌లో సురక్షితంగా ప్రివ్యూ చేయలేరు.",
 	"attachment.download": "డౌన్‌లోడ్ చేయండి",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "అన్నీ డౌన్‌లోడ్ చేయండి",
 	"attachment.saveToDrive": "Driveలో సేవ్ చేయండి",
 	"attachment.savedToDrive": "Driveలో సేవ్ చేయబడింది",

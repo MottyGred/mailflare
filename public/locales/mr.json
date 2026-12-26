@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "हे संलग्नक लोड करता आले नाही",
 	"attachment.unsupported": "या प्रकारच्या फाइलचे ब्राउझरमध्ये सुरक्षितपणे पूर्वावलोकन करता येत नाही.",
 	"attachment.download": "डाउनलोड करा",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "सर्व डाउनलोड करा",
 	"attachment.saveToDrive": "Drive मध्ये जतन करा",
 	"attachment.savedToDrive": "Drive मध्ये जतन केले",

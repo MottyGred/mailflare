@@ -375,6 +375,7 @@
 	"attachment.loadFailed": "تعذّر تحميل هذا المرفق",
 	"attachment.unsupported": "لا يمكن معاينة هذا النوع من الملفات بأمان في المتصفح.",
 	"attachment.download": "تنزيل",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "تنزيل الكل",
 	"attachment.saveToDrive": "حفظ في Drive",
 	"attachment.savedToDrive": "تم الحفظ في Drive",

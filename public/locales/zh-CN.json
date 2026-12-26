@@ -350,6 +350,7 @@
 	"attachment.loadFailed": "无法加载此附件",
 	"attachment.unsupported": "无法在浏览器中安全预览此文件类型。",
 	"attachment.download": "下载",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "全部下载",
 	"attachment.saveToDrive": "保存到 Drive",
 	"attachment.savedToDrive": "已保存到 Drive",

@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "Dieser Anhang konnte nicht geladen werden",
 	"attachment.unsupported": "Dieser Dateityp kann im Browser nicht sicher angezeigt werden.",
 	"attachment.download": "Herunterladen",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Alle herunterladen",
 	"attachment.saveToDrive": "In Drive speichern",
 	"attachment.savedToDrive": "In Drive gespeichert",

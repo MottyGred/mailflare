@@ -350,6 +350,7 @@
 	"attachment.loadFailed": "この添付ファイルを読み込めませんでした",
 	"attachment.unsupported": "このファイル形式は、ブラウザで安全にプレビューできません。",
 	"attachment.download": "ダウンロード",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "すべてダウンロード",
 	"attachment.saveToDrive": "Driveに保存",
 	"attachment.savedToDrive": "Driveに保存しました",

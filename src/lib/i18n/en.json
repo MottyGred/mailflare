@@ -368,6 +368,7 @@
 	"attachment.loadFailed": "Could not load this attachment",
 	"attachment.unsupported": "This file type cannot be previewed safely in the browser.",
 	"attachment.download": "Download",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Download all",
 	"attachment.saveToDrive": "Save to Drive",
 	"attachment.savedToDrive": "Saved to Drive",

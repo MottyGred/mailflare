@@ -365,6 +365,7 @@
 	"attachment.loadFailed": "Не удалось загрузить это вложение",
 	"attachment.unsupported": "Этот тип файла нельзя безопасно просмотреть в браузере.",
 	"attachment.download": "Скачать",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "Скачать все",
 	"attachment.saveToDrive": "Сохранить на Drive",
 	"attachment.savedToDrive": "Сохранено на Drive",

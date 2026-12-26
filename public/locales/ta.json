@@ -355,6 +355,7 @@
 	"attachment.loadFailed": "இந்த இணைப்பை ஏற்ற இயலவில்லை",
 	"attachment.unsupported": "இந்தக் கோப்பு வகையை உலாவியில் பாதுகாப்பாக முன்னோட்டம் பார்க்க இயலாது.",
 	"attachment.download": "பதிவிறக்கு",
+	"attachment.downloadStarted": "Saving to your Downloads folder.",
 	"attachment.downloadAll": "அனைத்தையும் பதிவிறக்கு",
 	"attachment.saveToDrive": "Drive-இல் சேமி",
 	"attachment.savedToDrive": "Drive-இல் சேமிக்கப்பட்டது",
