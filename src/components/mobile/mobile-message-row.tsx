@@ -33,7 +33,7 @@ function rowTime(createdAt: string, now: Date): string {
  * it, deletes a draft, or puts it back in the inbox (`swipeLeft` says which).
  * A draft opens in the composer instead of as a conversation.
  */
-export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck }: {
+export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck, undelivered = false }: {
 	message: Message;
 	now: Date;
 	index?: number;
@@ -51,6 +51,8 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	selecting?: boolean;
 	/** Desktop view: picks or drops the row; `range` when Shift was held (pick everything up to it). */
 	onCheck?: (message: Message, range: boolean) => void;
+	/** A recipient's server refused a message of this conversation. */
+	undelivered?: boolean;
 }) {
 	const { t } = useLanguage();
 	const { openDraftComposer } = useCompose();
@@ -177,9 +179,10 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 						{unread && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden />}
 					</div>
 					<p className="mt-0.5 line-clamp-2 text-sm text-fg-muted">{cleanSnippet(message.snippet)}</p>
-					{!!message.labels?.length && (
+					{(undelivered || !!message.labels?.length) && (
 						<div className="mt-1.5 flex flex-wrap gap-1">
-							{message.labels.slice(0, 3).map((label) => (
+							{undelivered && <span className="rounded-full bg-danger-tint px-2 py-0.5 text-xs font-medium text-danger">{t("delivery.badge")}</span>}
+							{message.labels?.slice(0, 3).map((label) => (
 								<span key={label.id} className="rounded-full bg-accent-tint px-2 py-0.5 text-xs font-medium text-accent">{label.name}</span>
 							))}
 						</div>

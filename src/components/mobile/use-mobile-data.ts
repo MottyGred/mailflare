@@ -138,6 +138,7 @@ export function useLiveMailRefresh(): void {
 				void client.invalidateQueries({ queryKey: ["mobile-messages"] });
 				void client.invalidateQueries({ queryKey: ["mobile-counts"] });
 				void client.invalidateQueries({ queryKey: ["mobile-thread"] });
+				void client.invalidateQueries({ queryKey: ["mobile-delivery"] });
 			}, 300);
 		};
 		window.addEventListener("mailflare:messages-changed", onChange);

@@ -1,4 +1,6 @@
 import { withDatabase } from "./src/db/with-database";
+import { isSendingEvent } from "./src/lib/delivery/delivery-event-utils";
+import { processSendingEvent } from "./src/lib/delivery/failures";
 import { withStorage } from "./src/lib/storage";
 import vinextHandler from "vinext/server/fetch-handler";
 import { processInboundMessage } from "./src/lib/email/inbound";
@@ -91,6 +93,12 @@ export default {
 					await processInboundMessage(env, msg.body, { reportBudget });
 				} else if (typeof msg.body === "object" && msg.body !== null && (msg.body as { kind?: unknown }).kind === "agent.draft" && typeof (msg.body as { jobId?: unknown }).jobId === "string") {
 					await processAgentDraftJob(env, (msg.body as { jobId: string }).jobId);
+				} else if (isSendingEvent(msg.body)) {
+					// A refusal can arrive before the send has stored its Message-ID: look once more, then let it go.
+					if (!(await processSendingEvent(env, msg.body)) && msg.attempts === 1) {
+						msg.retry({ delaySeconds: 30 });
+						continue;
+					}
 				} else if (isWebhookRetryMessage(msg.body)) {
 					await processWebhookRetry(env, msg.body as WebhookRetryMessage);
 				} else if (isImportJobMessage(msg.body)) {

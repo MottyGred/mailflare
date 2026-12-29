@@ -14,8 +14,9 @@ import { MailAssistantButton } from "@/components/agent/mail-assistant";
 import { MobileAccountMenu } from "./mobile-account-menu";
 import { MobileFolderSheet, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "./mobile-folder-sheet";
 import { MobileMessageRow } from "./mobile-message-row";
-import { groupByDay, INBOX_BOX, leftSwipeAction, parseStoredBox, type MobileBox } from "./mobile-utils";
+import { groupByDay, INBOX_BOX, isUndelivered, leftSwipeAction, parseStoredBox, type MobileBox } from "./mobile-utils";
 import { useMobileActions } from "./use-mobile-actions";
+import { useDeliveryFailures } from "./use-delivery-failures";
 import { useMobileCounts, useMobileMessages } from "./use-mobile-data";
 import { usePullToRefresh } from "./use-pull-to-refresh";
 
@@ -55,6 +56,7 @@ export function MobileInbox() {
 	const view = promotionsOn && isInbox ? tab : "inbox";
 	const [unreadOnly, setUnreadOnly] = useState(false);
 	const list = useMobileMessages({ view, box, unreadOnly });
+	const failures = useDeliveryFailures(list.messages);
 	const { toggleStar, archiveRow, restoreRow, deleteDraftRow, moveRow } = useMobileActions();
 	const [moving, setMoving] = useState<Message | null>(null);
 	const swipeLeft = leftSwipeAction(box);
@@ -192,6 +194,7 @@ export function MobileInbox() {
 									<MobileMessageRow
 										key={message.id}
 										message={message}
+										undelivered={isUndelivered(message, failures)}
 										now={now}
 										index={rowIndex++}
 										onToggleStar={toggleStar}

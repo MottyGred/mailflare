@@ -12,9 +12,10 @@ import { getMailboxAddress } from "@/components/mailbox-selector-utils";
 import { getReplyRecipients, getReplyThreading, hasAdditionalRecipients, prepareForwardDraft, prepareReplyDraft } from "@/components/message-actions/utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
 import { allowRemoteContentFromSender, loadRemoteContentPolicy, REMOTE_CONTENT_CHANGE_EVENT, shouldAutoLoadRemote, type RemoteContentPolicy } from "@/components/messages/use-remote-content-utils";
-import { Button, EmptyState, IconButton, Skeleton, Spinner } from "@/design-system";
+import { Alert, Button, EmptyState, IconButton, Skeleton, Spinner } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName, splitEmailAddressList } from "@/lib/email/address";
 import { resolveEmailCidUrls } from "@/lib/email/html";
+import type { DeliveryFailure } from "@/lib/delivery/delivery-event-utils";
 import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
 import type { ThreadMessage } from "@/hooks/types";
@@ -22,6 +23,7 @@ import { AttachmentViewer } from "./attachment-viewer";
 import { MobileFolderSheet } from "./mobile-folder-sheet";
 import { senderLabel } from "./mobile-message-row";
 import type { MobileBox } from "./mobile-utils";
+import { useDeliveryFailures } from "./use-delivery-failures";
 import { useMobileActions } from "./use-mobile-actions";
 import { postJson, useMobileBody, useMobileThread, useRefreshMail } from "./use-mobile-data";
 
@@ -56,8 +58,10 @@ function useRemotePolicy(sender: string, enabled: boolean): RemoteContentPolicy 
 	return policy;
 }
 
-function MessageCard({ message, open, onToggle, ownAddresses, index }: {
+function MessageCard({ message, failures, open, onToggle, ownAddresses, index }: {
 	message: ThreadMessage;
+	/** Recipients whose server refused it. */
+	failures?: DeliveryFailure[];
 	open: boolean;
 	onToggle: () => void;
 	ownAddresses: Set<string>;
@@ -95,11 +99,23 @@ function MessageCard({ message, open, onToggle, ownAddresses, index }: {
 					<span className="block truncate text-xs text-fg-muted">
 						{open ? t("mobile.thread.to", { names: recipients.join(", ") }) : message.snippet}
 					</span>
+					{!!failures?.length && <span className="mt-1 inline-block rounded-full bg-danger-tint px-2 py-0.5 text-xs font-medium text-danger">{t("delivery.badge")}</span>}
 				</span>
 				{files.length > 0 && !open && <Paperclip className="mt-1 h-4 w-4 shrink-0 text-fg-muted" />}
 			</Button>
 			{open && (
 				<div className="mobile-rise border-t border-line-subtle px-4 pt-3 pb-4">
+					{!!failures?.length && (
+						<Alert tone="danger" className="mb-3 space-y-2">
+							{failures.map((failure) => (
+								<div key={failure.recipient}>
+									<p className="font-semibold break-words">{t("delivery.notDeliveredTo", { recipient: failure.recipient })}</p>
+									<p>{t(`delivery.reason.${failure.reason}`)}</p>
+									{failure.detail && <p className="mt-1 text-xs break-words">{t("delivery.serverSaid", { detail: failure.detail })}</p>}
+								</div>
+							))}
+						</Alert>
+					)}
 					{loading ? (
 						<div className="space-y-2" aria-busy><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/3" /></div>
 					) : failed ? (
@@ -147,6 +163,7 @@ export function MobileThread({ messageId, onClose }: {
 	const { move } = useMobileActions();
 	const thread = useMobileThread(messageId);
 	const items = useMemo(() => (thread.data?.messages ?? []).filter((message) => message.status !== "draft"), [thread.data]);
+	const failures = useDeliveryFailures(items);
 	const latest = items[items.length - 1];
 	const [openIds, setOpenIds] = useState<Set<string> | null>(null);
 	const opened = openIds ?? new Set(items.filter((message, index) => index === items.length - 1 || !message.read).map((message) => message.id));
@@ -296,6 +313,7 @@ export function MobileThread({ messageId, onClose }: {
 								<MessageCard
 									key={message.id}
 									message={message}
+									failures={failures[message.id]}
 									index={index}
 									ownAddresses={ownSet}
 									open={opened.has(message.id)}
