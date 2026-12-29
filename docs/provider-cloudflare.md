@@ -15,6 +15,17 @@ Follow the [setup steps](providers.md#set-up-a-provider) with the Cloudflare car
 
 Cloudflare caps a message at 5 MiB, so large files are sent as [download links](api.md#size-limits).
 
+## Undelivered mail
+
+Cloudflare accepts a message before the recipient's server does. To learn when that server refuses it, subscribe the outbound queue to the sending events of each domain:
+
+1. In the Cloudflare dashboard, open **Queues** → `mailflare-outbound` → **Subscriptions** → **Subscribe to events**.
+2. Choose **Email Sending**, the domain, and the events `message.bounced`, `message.failed` and `message.rejected`.
+
+The sender then gets a notice in the inbox with the reason, and the message shows **Not delivered** in the phone and desktop views. Mail that applications send over SMTP is not stored here, so it gets no notice.
+
+Deploy the version that knows these events before subscribing.
+
 ## Clean up
 
 | Part | Clean up removes |

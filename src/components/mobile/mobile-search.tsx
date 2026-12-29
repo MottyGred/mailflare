@@ -9,6 +9,8 @@ import { getEmailAddress, normalizeEmailAddress } from "@/lib/email/address";
 import { cn } from "@/lib/utils";
 import { MobileMessageRow, senderLabel } from "./mobile-message-row";
 import { useMobileActions } from "./use-mobile-actions";
+import { isUndelivered } from "./mobile-utils";
+import { useDeliveryFailures } from "./use-delivery-failures";
 import { useMobileMessages } from "./use-mobile-data";
 
 /** Search tab: results as you type, people first (from the matching mail), then conversations. */
@@ -27,6 +29,7 @@ export function MobileSearch() {
 	useEffect(() => { input.current?.focus(); }, []);
 
 	const results = useMobileMessages({ view: "search", query }, query.length > 0);
+	const failures = useDeliveryFailures(results.messages);
 	const people = useMemo(() => {
 		const seen = new Map<string, { address: string; name: string; mailboxId: string | null; hasAvatar?: boolean }>();
 		for (const message of results.messages) {
@@ -95,7 +98,7 @@ export function MobileSearch() {
 							<h2 className="px-4 pt-2 pb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("mobile.search.mail")}</h2>
 							<ul className={cn("mx-2 divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-sm")}>
 								{results.messages.map((message, index) => (
-									<MobileMessageRow key={message.id} message={message} now={now} index={index} onToggleStar={toggleStar} />
+									<MobileMessageRow key={message.id} message={message} undelivered={isUndelivered(message, failures)} now={now} index={index} onToggleStar={toggleStar} />
 								))}
 							</ul>
 						</section>

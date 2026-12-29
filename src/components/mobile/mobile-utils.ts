@@ -167,3 +167,18 @@ export function cleanSnippet(text: string | null | undefined): string {
 		.replace(/\s+/g, " ")
 		.trim();
 }
+
+/** Ids of the messages that may carry a "not delivered" mark: rows whose newest message is one we sent, with the rest of their conversation. */
+export function sentMessageIds(messages: { id: string; direction: string; threadMessageIds?: string[] }[]): string[] {
+	return [...new Set(messages.filter((message) => message.direction === "outbound").flatMap((message) => [message.id, ...(message.threadMessageIds ?? [])]))].sort();
+}
+
+/** Small enough for one address and one request (`/api/delivery-failures` takes 200). */
+export function chunkIds(ids: string[], size = 100): string[][] {
+	return Array.from({ length: Math.ceil(ids.length / size) }, (_, index) => ids.slice(index * size, (index + 1) * size));
+}
+
+/** True when any message of the row's conversation was refused by a recipient's server. */
+export function isUndelivered(message: { id: string; threadMessageIds?: string[] }, failures: Record<string, unknown>): boolean {
+	return [message.id, ...(message.threadMessageIds ?? [])].some((id) => id in failures);
+}

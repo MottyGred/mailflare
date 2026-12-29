@@ -12,9 +12,10 @@ import { MobileCalendar } from "@/components/mobile/mobile-calendar";
 import { FolderRow, folderBox, MobileFolderSheet, NewFolderForm, SYSTEM_BOX_ICON, SYSTEM_BOX_LABEL } from "@/components/mobile/mobile-folder-sheet";
 import { MobileMessageRow } from "@/components/mobile/mobile-message-row";
 import { MobileThread } from "@/components/mobile/mobile-thread";
-import { groupByDay, INBOX_BOX, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
+import { groupByDay, INBOX_BOX, isUndelivered, leftSwipeAction, MOBILE_SYSTEM_BOXES, parseStoredBox, sameBox, type MobileBox, type MobileSystemBox } from "@/components/mobile/mobile-utils";
 import { MailAssistantButton } from "@/components/agent/mail-assistant";
 import { useMobileActions } from "@/components/mobile/use-mobile-actions";
+import { useDeliveryFailures } from "@/components/mobile/use-delivery-failures";
 import { postJson, useMobileCounts, useMobileFolders, useMobileMessages, useRefreshMail } from "@/components/mobile/use-mobile-data";
 import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, IconButton, Input, Spinner, Tooltip } from "@/design-system";
 import type { Message } from "@/hooks/types";
@@ -215,6 +216,7 @@ function MessageList({ box, selectedId, onOpen }: {
 	const searching = query.trim().length > 0;
 	const view = searching ? "search" : promotionsOn && isInbox ? tab : "inbox";
 	const list = useMobileMessages({ view, box, unreadOnly, query: searching ? query.trim() : undefined });
+	const failures = useDeliveryFailures(list.messages);
 	const { toggleStar, archiveRow, restoreRow, deleteDraftRow, moveRow, move } = useMobileActions();
 	const refresh = useRefreshMail();
 	const { showNotice } = useCompose();
@@ -422,6 +424,7 @@ function MessageList({ box, selectedId, onOpen }: {
 									<MobileMessageRow
 										key={message.id}
 										message={message}
+										undelivered={isUndelivered(message, failures)}
 										now={now}
 										index={rowIndex++}
 										onToggleStar={toggleStar}
