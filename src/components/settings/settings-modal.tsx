@@ -76,7 +76,8 @@ export function SettingsModal({ hideButton = false }: { hideButton?: boolean }) 
 	return (
 		<>
 			{!hideButton && <ToolbarButton label={label} icon={<Settings className="h-5 w-5" />} className={headerButtonClass} onClick={() => router.push(getSettingsHref(pathname, search, "appearance"), { scroll: false })} aria-haspopup="dialog" aria-expanded={open} />}
-			<Dialog open={open} onOpenChange={(next) => { if (next) return; setQuery(""); router.replace(getSettingsHref(pathname, search, null), { scroll: false }); }}>
+			{/* Closing only drops ?settings=: the page under it is the same, so it does not wait for the server. */}
+			<Dialog open={open} onOpenChange={(next) => { if (next) return; setQuery(""); window.history.replaceState(null, "", getSettingsHref(pathname, search, null)); }}>
 				<DialogContent aria-describedby={undefined} className="flex h-5/6 w-11/12 max-w-5xl flex-col overflow-hidden bg-surface p-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]" closeClassName="z-20 max-md:top-[calc(env(safe-area-inset-top)+1rem)]">
 					<DialogTitle className="sr-only">{label}</DialogTitle>
 					<div className="flex min-h-0 flex-1 flex-col md:flex-row">

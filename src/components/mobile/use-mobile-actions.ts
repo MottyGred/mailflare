@@ -112,6 +112,24 @@ export function useMobileActions() {
 	}, [patchRows, refresh, showNotice, t]);
 
 	/**
+	 * Marks an opened conversation read. Its row changes at once and only the counts are asked for
+	 * again; the lists already show the result, so they are not downloaded a second time.
+	 */
+	const markOpened = useCallback(async (ids: string[]) => {
+		const opened = new Set(ids);
+		client.setQueriesData<ListCache>({ queryKey: ["mobile-messages"] }, (data) => data && {
+			...data,
+			pages: data.pages.map((page) => ({
+				...page,
+				messages: (page.messages ?? []).map((message) => rowIds(message).some((id) => opened.has(id)) ? { ...message, read: true, threadUnread: message.threadUnread == null ? message.threadUnread : 0 } : message),
+			})),
+		});
+		const ok = await postJson("/api/messages/bulk", { messageIds: ids, action: "read" });
+		if (!ok) return refresh();
+		void client.invalidateQueries({ queryKey: ["mobile-counts"] });
+	}, [client, refresh]);
+
+	/**
 	 * Deletes a draft row for good, like the composer's Delete draft button. Drafts never go
 	 * through Trash: putting one back would file it as received mail, so there is no Undo.
 	 */
@@ -126,5 +144,5 @@ export function useMobileActions() {
 		return ok;
 	}, [patchRows, refresh, showNotice, t]);
 
-	return { toggleStar, archiveRow, restoreRow, toggleRead, moveRow, move, deleteDraftRow };
+	return { toggleStar, markOpened, archiveRow, restoreRow, toggleRead, moveRow, move, deleteDraftRow };
 }

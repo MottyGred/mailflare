@@ -61,6 +61,8 @@ export function useMessagePolling(): MessageRealtimeState {
 
 		function setConnected(value: boolean) {
 			connected = value;
+			// The Windows app (desktop/src-tauri/src/bridge.js) asks for new mail less often while this is up.
+			document.documentElement.dataset.realtime = value ? "connected" : "waiting";
 			if (value) {
 				if (fallbackTimer) window.clearInterval(fallbackTimer);
 				fallbackTimer = null;

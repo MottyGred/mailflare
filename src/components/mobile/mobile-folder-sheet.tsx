@@ -43,7 +43,7 @@ export function folderBox(folder: MobileFolder): MobileBox {
 	return { kind: "folder", id: folder.id, name: folder.name, color: folder.color };
 }
 
-export function FolderRow({ icon: Icon, iconColor, label, count, selected, onClick, dense = false, onContextMenu }: {
+export function FolderRow({ icon: Icon, iconColor, label, count, selected, onClick, dense = false, onContextMenu, onIntent }: {
 	icon: IconType;
 	iconColor?: string;
 	label: string;
@@ -54,9 +54,11 @@ export function FolderRow({ icon: Icon, iconColor, label, count, selected, onCli
 	dense?: boolean;
 	/** Desktop sidebar: right-click opens the box's menu. */
 	onContextMenu?: (event: React.MouseEvent) => void;
+	/** Desktop sidebar: the pointer is on the box, so opening it is likely next. */
+	onIntent?: () => void;
 }) {
 	return (
-		<li>
+		<li onPointerEnter={onIntent && ((event) => { if (event.pointerType === "mouse") onIntent(); })}>
 			<Button
 				variant="ghost"
 				aria-pressed={selected}

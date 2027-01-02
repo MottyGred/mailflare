@@ -25,6 +25,8 @@ export function useDeliveryFailures(messages: Pick<Message, "id" | "direction" |
 		},
 		enabled: ids.length > 0,
 		staleTime: 30_000,
+		// A mark on some rows: the opening does not wait for it.
+		meta: { background: true },
 		placeholderData: (previous) => previous,
 	});
 	return data ?? NONE;

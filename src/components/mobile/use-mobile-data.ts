@@ -9,6 +9,8 @@ import { setAppBadgeCount } from "@/lib/push/app-badge";
 import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { authFetch } from "@/lib/auth/client";
 import type { Message, MessageCounts, MessageListResponse, ThreadMessage } from "@/hooks/types";
+import { loadRemoteContentPolicy } from "@/components/messages/use-remote-content-utils";
+import { getEmailAddress } from "@/lib/email/address";
 import { boxQuery, INBOX_BOX, type MobileBox } from "./mobile-utils";
 
 const PAGE = 30;
@@ -173,6 +175,8 @@ export function useAppBadgeSync(): void {
 		queryFn: () => getJson<{ counts: MessageCounts }>("/api/messages/counts").then((result) => result.counts),
 		enabled: supported && !isLoading,
 		staleTime: 15_000,
+		// Only the icon badge needs it: the opening does not wait for it.
+		meta: { background: true },
 	});
 	const unread = data?.folders?.inbox?.unread;
 	useEffect(() => {
@@ -187,23 +191,77 @@ export function useMobileUnread(): number {
 
 export type MobileThread = { threadId: string | null; anchor?: string; messages: ThreadMessage[] };
 
-export function useMobileThread(messageId: string) {
-	return useQuery({
+function threadQuery(messageId: string) {
+	return {
 		queryKey: ["mobile-thread", messageId],
 		queryFn: () => getJson<MobileThread>(`/api/messages/${encodeURIComponent(messageId)}/thread`),
 		staleTime: 30_000,
+	};
+}
+
+type MessageBody = { textBody: string | null; htmlBody: string | null };
+
+function bodyQuery(messageId: string) {
+	return {
+		queryKey: ["mobile-body", messageId],
+		queryFn: () => getJson<{ body?: MessageBody }>(`/api/messages/${encodeURIComponent(messageId)}?view=body`).then((data) => data.body ?? { textBody: null, htmlBody: null }),
+		staleTime: 5 * 60_000,
+	};
+}
+
+export function useMobileThread(messageId: string) {
+	return useQuery({
+		...threadQuery(messageId),
 		retry: (count, error) => error.message !== "404" && count < 2,
 	});
 }
 
 /** The body of one message, fetched when its card opens. */
 export function useMobileBody(messageId: string, enabled: boolean) {
-	return useQuery({
-		queryKey: ["mobile-body", messageId],
-		queryFn: () => getJson<{ body?: { textBody: string | null; htmlBody: string | null } }>(`/api/messages/${encodeURIComponent(messageId)}?view=body`).then((data) => data.body ?? { textBody: null, htmlBody: null }),
-		enabled,
-		staleTime: 5 * 60_000,
-	});
+	return useQuery({ ...bodyQuery(messageId), enabled });
+}
+
+/**
+ * Starts loading what a click is about to need. A conversation fetches its messages, the newest
+ * body and the sender's remote content setting side by side instead of one after another.
+ * Anything still fresh is not asked for again.
+ */
+export function usePrefetchMail() {
+	const client = useQueryClient();
+	const { selectedMailbox } = useSelectedMailbox();
+	const mailboxId = selectedMailbox?.id;
+	const conversation = useCallback((message: Message) => {
+		if (message.status === "draft") return;
+		void client.prefetchQuery(threadQuery(message.id));
+		void client.prefetchQuery(bodyQuery(message.id));
+		void loadRemoteContentPolicy(getEmailAddress(message.fromAddr).toLowerCase()).catch(() => undefined);
+	}, [client]);
+	const box = useCallback((target: MobileBox) => {
+		if (!mailboxId) return;
+		const filter: MobileListFilter = { view: "inbox", box: target };
+		void client.prefetchInfiniteQuery({
+			queryKey: messagesKey(filter, mailboxId),
+			queryFn: ({ pageParam }) => getJson<MessageListResponse>(listUrl(filter, mailboxId, pageParam)),
+			initialPageParam: 0,
+			getNextPageParam: nextOffset,
+			staleTime: 15_000,
+		});
+	}, [client, mailboxId]);
+	return { conversation, box };
+}
+
+/** The list row of a message, from any list already loaded: what is known of a conversation before it arrives. */
+export function useListedMessage(messageId: string): Message | null {
+	const client = useQueryClient();
+	return useMemo(() => {
+		for (const [, data] of client.getQueriesData<InfiniteData<MessageListResponse, number>>({ queryKey: ["mobile-messages"] })) {
+			for (const page of data?.pages ?? []) {
+				const found = page.messages?.find((message) => message.id === messageId);
+				if (found) return found;
+			}
+		}
+		return null;
+	}, [client, messageId]);
 }
 
 /** Refreshes the lists and the unread badge after a change. */

@@ -72,6 +72,8 @@ export async function showBrowserNewMessageNotification(event: NewMessageEvent):
 		typeof Notification === "undefined" ||
 		Notification.permission !== "granted" ||
 		!areBrowserNotificationsEnabled() ||
+		// The Windows app shows its own notification for each new message.
+		!!document.documentElement.dataset.desktopApp ||
 		document.visibilityState === "visible"
 	) {
 		return;

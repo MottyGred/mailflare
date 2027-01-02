@@ -10,7 +10,10 @@ const outDir = mkdtempSync(join(root, "node_modules", "mailflare-desktop-view-te
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
-	entryPoints: { utils: join(root, "src/components/desktop/desktop-utils.ts") },
+	entryPoints: {
+		utils: join(root, "src/components/desktop/desktop-utils.ts"),
+		motion: join(root, "src/components/desktop/list-motion-utils.ts"),
+	},
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
 	bundle: true,
@@ -23,6 +26,7 @@ await build({
 });
 
 const { DESKTOP_MIN_WIDTH, browserPathFor, desktopHref, desktopMessageId, installedPathFor } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
+const { rowMoves } = await import(pathToFileURL(join(outDir, "motion.mjs")).href);
 const wide = DESKTOP_MIN_WIDTH + 400;
 const narrow = DESKTOP_MIN_WIDTH - 1;
 
@@ -95,4 +99,28 @@ test("mailto: links from Windows open the composer with their fields", async () 
 	assert.equal(parseMailto("mailto:"), null);
 	assert.equal(parseMailto("https://x.do"), null);
 	assert.deepEqual(parseMailto("mailto:a+tag@x.do").to, ["a+tag@x.do"]);
+});
+
+const tops = (...ids) => new Map(ids.map((id, index) => [id, index * 100]));
+const view = { top: 0, bottom: 500 };
+
+test("rows under one that left glide up, and the ones above stay still", () => {
+	assert.deepEqual(rowMoves(tops("a", "b", "c", "d"), tops("a", "c", "d"), view), [
+		{ id: "c", kind: "move", by: 100 },
+		{ id: "d", kind: "move", by: 100 },
+	]);
+});
+
+test("new mail on top fades in while the rest make room", () => {
+	assert.deepEqual(rowMoves(tops("a", "b"), tops("new", "a", "b"), view), [
+		{ id: "new", kind: "enter" },
+		{ id: "a", kind: "move", by: -100 },
+		{ id: "b", kind: "move", by: -100 },
+	]);
+});
+
+test("rows loaded at the end, rows off screen and another list do not animate", () => {
+	assert.deepEqual(rowMoves(tops("a", "b"), tops("a", "b", "c"), view), []);
+	assert.deepEqual(rowMoves(tops("x", "y"), tops("a", "b"), view), []);
+	assert.deepEqual(rowMoves(tops("z", "a", "b"), tops("a", "b"), { top: 0, bottom: 50 }), [{ id: "a", kind: "move", by: 100 }]);
 });
