@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCompose } from "@/components/compose/compose-context";
 import { Archive, BrandCalendar, Download, Folder, FolderInput, FolderPlus, Inbox, Mail, MailCheck, MailOpen, MailPlus, RefreshCw, Search, Settings, Trash2, X } from "@/components/icons";
 import { useLanguage } from "@/components/language-provider";
@@ -16,15 +16,16 @@ import { groupByDay, INBOX_BOX, isUndelivered, leftSwipeAction, MOBILE_SYSTEM_BO
 import { MailAssistantButton } from "@/components/agent/mail-assistant";
 import { useMobileActions } from "@/components/mobile/use-mobile-actions";
 import { useDeliveryFailures } from "@/components/mobile/use-delivery-failures";
-import { postJson, useMobileCounts, useMobileFolders, useMobileMessages, useRefreshMail } from "@/components/mobile/use-mobile-data";
-import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, IconButton, Input, Spinner, Tooltip } from "@/design-system";
+import { postJson, useMobileCounts, useMobileFolders, useMobileMessages, usePrefetchMail, useRefreshMail } from "@/components/mobile/use-mobile-data";
+import { Button, Checkbox, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, IconButton, Input, SkeletonRows, Spinner, Tooltip } from "@/design-system";
 import type { Message } from "@/hooks/types";
 import { getUserTimeZone } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
-import { desktopHref, desktopMessageId, parseMailto, rangeBetween } from "./desktop-utils";
+import { DESKTOP_PATH, desktopHref, desktopMessageId, parseMailto, rangeBetween } from "./desktop-utils";
 import { prepareNewDraft } from "@/components/message-actions/utils";
 import { markBoxRead } from "./mark-box-read";
 import { useInstallPrompt } from "./use-install-prompt";
+import { useListMotion } from "./use-list-motion";
 
 const GROUP_LABEL = {
 	today: "mobile.group.today",
@@ -46,6 +47,14 @@ function storedBox(): MobileBox {
 
 type Section = "mail" | "calendar";
 
+/**
+ * Changes only what the address says after /escritorio (?id=, ?settings=). The screen is the same
+ * page, so this skips the trip to the server that router.replace makes and the click shows at once.
+ */
+function setAddress(href: string): void {
+	window.history.replaceState(null, "", href);
+}
+
 /** Left column: compose, the built-in views, the mailbox's folders, calendar, and the account at the bottom. */
 function Sidebar({ section, box, onSection, onBox }: {
 	section: Section;
@@ -54,7 +63,6 @@ function Sidebar({ section, box, onSection, onBox }: {
 	onBox: (box: MobileBox) => void;
 }) {
 	const { t } = useLanguage();
-	const router = useRouter();
 	const { openComposer } = useCompose();
 	const { selectedMailbox } = useSelectedMailbox();
 	const { data: counts } = useMobileCounts();
@@ -62,6 +70,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 	const [creating, setCreating] = useState(false);
 	const installPrompt = useInstallPrompt();
 	const refresh = useRefreshMail();
+	const prefetch = usePrefetchMail();
 	const { showNotice } = useCompose();
 	// Right-click menu on a box: where it opens and which box it is for.
 	const [menu, setMenu] = useState<{ box: MobileBox; label: string; x: number; y: number } | null>(null);
@@ -118,6 +127,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 								count={countFor(id)}
 								selected={section === "mail" && sameBox(box, target)}
 								onClick={() => onBox(target)}
+								onIntent={() => prefetch.box(target)}
 								onContextMenu={id === "drafts" || id === "sent" ? undefined : openMenu(target, t(SYSTEM_BOX_LABEL[id]))}
 							/>
 						);
@@ -144,6 +154,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 									count={counts?.customFolders?.[folder.id]?.unread}
 									selected={section === "mail" && sameBox(box, target)}
 									onClick={() => onBox(target)}
+									onIntent={() => prefetch.box(target)}
 									onContextMenu={openMenu(target, folder.name)}
 								/>
 							);
@@ -187,7 +198,7 @@ function Sidebar({ section, box, onSection, onBox }: {
 					</Button>
 				)}
 				<div className="flex gap-1">
-					<Button variant="ghost" onClick={() => router.push(desktopHref(null, "?settings=appearance"))} className="h-10 flex-1 justify-start gap-2 rounded-xl px-3 text-sm font-normal text-fg-secondary hover:bg-surface-muted">
+					<Button variant="ghost" onClick={() => setAddress(desktopHref(desktopMessageId(window.location.search), "?settings=appearance"))} className="h-10 flex-1 justify-start gap-2 rounded-xl px-3 text-sm font-normal text-fg-secondary hover:bg-surface-muted">
 						<Settings className="h-5 w-5" />
 						{t("mobile.account.settings")}
 					</Button>
@@ -220,7 +231,10 @@ function MessageList({ box, selectedId, onOpen }: {
 	const { toggleStar, archiveRow, restoreRow, deleteDraftRow, moveRow, move } = useMobileActions();
 	const refresh = useRefreshMail();
 	const { showNotice } = useCompose();
+	const prefetch = usePrefetchMail();
 	const swipeLeft = leftSwipeAction(box);
+	const restoreFrom = box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? box.id : null;
+	const restore = useCallback((row: Message) => { if (restoreFrom) void restoreRow(row, restoreFrom); }, [restoreFrom, restoreRow]);
 	const [moving, setMoving] = useState<Message | null>(null);
 	// Rows picked for a bulk action, by row id, and the last one picked (Shift-click ranges start there).
 	const [picked, setPicked] = useState<Set<string>>(() => new Set());
@@ -248,7 +262,13 @@ function MessageList({ box, selectedId, onOpen }: {
 	const allPicked = order.length > 0 && pickedRows.length === order.length;
 	const selecting = pickedRows.length > 0;
 
-	function pick(message: Message, range: boolean) {
+	// Rows are memoized: `pick` stays the same function and reads the latest order and anchor from here.
+	const latest = useRef({ order, anchor });
+	useEffect(() => { latest.current = { order, anchor }; });
+	useListMotion(scroller, order);
+
+	const pick = useCallback((message: Message, range: boolean) => {
+		const { order, anchor } = latest.current;
 		setPicked((current) => {
 			const next = new Set(current);
 			if (range) {
@@ -258,7 +278,7 @@ function MessageList({ box, selectedId, onOpen }: {
 			return next;
 		});
 		setAnchor(message.id);
-	}
+	}, []);
 
 	function clearPicked() {
 		setPicked(new Set());
@@ -315,7 +335,6 @@ function MessageList({ box, selectedId, onOpen }: {
 		return () => observer.disconnect();
 	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-	let rowIndex = 0;
 	return (
 		<section aria-label={title} className="flex min-h-0 flex-col border-r border-line-subtle bg-canvas">
 			<header className="shrink-0 px-4 pt-4 pb-2">
@@ -402,7 +421,7 @@ function MessageList({ box, selectedId, onOpen }: {
 
 			<div ref={scroller} className="min-h-0 flex-1 overflow-y-auto pb-6">
 				{list.isLoading || list.mailboxesLoading ? (
-					<div className="flex justify-center py-12"><Spinner size="lg" /></div>
+					<div className="desktop-loading mx-2 mt-3 overflow-hidden rounded-2xl bg-surface shadow-sm" aria-busy="true"><SkeletonRows count={8} compact /></div>
 				) : list.isError ? (
 					<EmptyState className="py-12">
 						<p>{t("mobile.loadError")}</p>
@@ -416,7 +435,7 @@ function MessageList({ box, selectedId, onOpen }: {
 						<p className="text-base font-medium text-fg">{t(searching ? "desktop.search.none" : unreadOnly ? "mobile.inbox.emptyUnread" : isInbox ? "mobile.inbox.empty" : "mobile.folders.empty")}</p>
 					</EmptyState>
 				) : (
-					groups.map((group, groupIndex) => (
+					<div className="desktop-enter">{groups.map((group, groupIndex) => (
 						<section key={`${group.group}-${groupIndex}`} aria-label={t(GROUP_LABEL[group.group])}>
 							<h2 className="sticky top-0 z-10 bg-canvas px-4 pt-3 pb-1.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">{t(GROUP_LABEL[group.group])}</h2>
 							<ul className="mx-2 divide-y divide-line-subtle overflow-hidden rounded-2xl bg-surface shadow-sm">
@@ -426,7 +445,7 @@ function MessageList({ box, selectedId, onOpen }: {
 										message={message}
 										undelivered={isUndelivered(message, failures)}
 										now={now}
-										index={rowIndex++}
+										onIntent={prefetch.conversation}
 										onToggleStar={toggleStar}
 										onOpen={onOpen}
 										checked={picked.has(message.id)}
@@ -435,12 +454,12 @@ function MessageList({ box, selectedId, onOpen }: {
 										selected={message.id === selectedId || !!message.threadMessageIds?.includes(selectedId ?? "")}
 										onSwipeRight={setMoving}
 										swipeLeft={swipeLeft}
-										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "delete" ? deleteDraftRow : swipeLeft === "inbox" && box.kind === "system" && (box.id === "archived" || box.id === "spam" || box.id === "trash") ? (row) => restoreRow(row, box.id as "archived" | "spam" | "trash") : undefined}
+										onSwipeLeft={swipeLeft === "archive" ? archiveRow : swipeLeft === "delete" ? deleteDraftRow : swipeLeft === "inbox" && restoreFrom ? restore : undefined}
 									/>
 								))}
 							</ul>
 						</section>
-					))
+					))}</div>
 				)}
 				<div ref={sentinel} className="flex justify-center py-4">{isFetchingNextPage && <Spinner />}</div>
 			</div>
@@ -460,7 +479,7 @@ function MessageList({ box, selectedId, onOpen }: {
 function ReadingPlaceholder() {
 	const { t } = useLanguage();
 	return (
-		<div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+		<div className="desktop-enter flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
 			<span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-accent-tint text-accent">
 				<Mail className="h-10 w-10" />
 			</span>
@@ -478,7 +497,6 @@ function ReadingPlaceholder() {
  * conversation is in the address (?id=), so a link or a notification opens it.
  */
 export function DesktopMail() {
-	const router = useRouter();
 	const { t } = useLanguage();
 	const { openComposer, openPreparedDraft, showNotice } = useCompose();
 	const searchParams = useSearchParams();
@@ -496,9 +514,22 @@ export function DesktopMail() {
 		}
 	}
 
-	function open(id: string | null) {
-		router.replace(desktopHref(id, searchParams.toString()), { scroll: false });
-	}
+	const open = useCallback((id: string | null) => setAddress(desktopHref(id, window.location.search)), []);
+	const openMessage = useCallback((message: Message) => open(message.id), [open]);
+
+	// The Windows app opens the composer (tray, mailto: links) through this instead of loading the page again.
+	useEffect(() => {
+		const host = window as unknown as { __maildesignOpen?: (href: string) => boolean };
+		host.__maildesignOpen = (href) => {
+			const url = new URL(href, window.location.origin);
+			if (url.origin !== window.location.origin || url.pathname !== DESKTOP_PATH) return false;
+			const id = desktopMessageId(window.location.search);
+			if (id) url.searchParams.set("id", id);
+			setAddress(`${url.pathname}${url.search}`);
+			return true;
+		};
+		return () => { delete host.__maildesignOpen; };
+	}, []);
 
 	// The app's "Redactar" shortcut opens here with ?compose=1; the Windows app hands over mailto: links as ?mailto=.
 	const wantsComposer = searchParams.get("compose") === "1";
@@ -524,7 +555,7 @@ export function DesktopMail() {
 		} else {
 			openComposer(fields?.to.length ? { to: fields.to } : undefined);
 		}
-		router.replace(desktopHref(selectedId), { scroll: false });
+		setAddress(desktopHref(selectedId));
 	}, [wantsComposer, mailto, mailboxesLoading]); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Escape closes the open conversation, unless a dialog or field has the key.
@@ -551,7 +582,7 @@ export function DesktopMail() {
 			) : (
 				<>
 					{/* Keyed by box: another box starts at the top, on its first tab, without a search. */}
-					<MessageList key={`${box.kind}:${box.id}`} box={box} selectedId={selectedId} onOpen={(message) => open(message.id)} />
+					<MessageList key={`${box.kind}:${box.id}`} box={box} selectedId={selectedId} onOpen={openMessage} />
 					<main id="main-content" className="flex min-h-0 flex-col bg-surface-subtle">
 						{selectedId ? <MobileThread key={selectedId} messageId={selectedId} onClose={() => open(null)} /> : <ReadingPlaceholder />}
 					</main>

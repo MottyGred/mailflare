@@ -12,20 +12,20 @@ import { getMailboxAddress } from "@/components/mailbox-selector-utils";
 import { getReplyRecipients, getReplyThreading, hasAdditionalRecipients, prepareForwardDraft, prepareReplyDraft } from "@/components/message-actions/utils";
 import { EmailHtmlRenderer } from "@/components/messages/email-html-renderer";
 import { allowRemoteContentFromSender, loadRemoteContentPolicy, REMOTE_CONTENT_CHANGE_EVENT, shouldAutoLoadRemote, type RemoteContentPolicy } from "@/components/messages/use-remote-content-utils";
-import { Alert, Button, EmptyState, IconButton, Skeleton, Spinner } from "@/design-system";
+import { Alert, Button, EmptyState, IconButton, Skeleton } from "@/design-system";
 import { getEmailAddress, getEmailDisplayName, splitEmailAddressList } from "@/lib/email/address";
 import { resolveEmailCidUrls } from "@/lib/email/html";
 import type { DeliveryFailure } from "@/lib/delivery/delivery-event-utils";
 import { formatUserDate } from "@/lib/time/utils";
 import { cn } from "@/lib/utils";
-import type { ThreadMessage } from "@/hooks/types";
+import type { Message, ThreadMessage } from "@/hooks/types";
 import { AttachmentViewer } from "./attachment-viewer";
 import { MobileFolderSheet } from "./mobile-folder-sheet";
 import { senderLabel } from "./mobile-message-row";
 import type { MobileBox } from "./mobile-utils";
 import { useDeliveryFailures } from "./use-delivery-failures";
 import { useMobileActions } from "./use-mobile-actions";
-import { postJson, useMobileBody, useMobileThread, useRefreshMail } from "./use-mobile-data";
+import { postJson, useListedMessage, useMobileBody, useMobileThread, useRefreshMail } from "./use-mobile-data";
 
 type Body = { textBody: string | null; htmlBody: string | null };
 
@@ -56,6 +56,35 @@ function useRemotePolicy(sender: string, enabled: boolean): RemoteContentPolicy 
 		};
 	}, [sender, enabled]);
 	return policy;
+}
+
+/**
+ * What stands in for a conversation while it loads, in the place and size of the real one: the
+ * subject and sender the list already knows, and grey lines for the text.
+ */
+function ThreadPlaceholder({ message }: { message: Message | null }) {
+	const { t } = useLanguage();
+	return (
+		<div aria-busy="true">
+			<div className="px-1 pt-1 pb-3">
+				{message
+					? <h1 className="mobile-display text-2xl leading-tight font-semibold text-fg">{message.subject?.trim() || t("mobile.thread.noSubject")}</h1>
+					: <Skeleton className="h-7 w-2/3" />}
+			</div>
+			<div className="overflow-hidden rounded-2xl bg-surface shadow-md">
+				<div className="flex items-start gap-3 px-4 py-3">
+					{message
+						? <ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={senderLabel(message)} hasManagedAvatar={message.fromContactHasAvatar} className="h-10 w-10" />
+						: <Skeleton className="h-10 w-10 rounded-full" />}
+					<div className="min-w-0 flex-1">
+						{message ? <span className="block truncate text-sm font-medium text-fg">{senderLabel(message)}</span> : <Skeleton className="h-4 w-40" />}
+						<Skeleton className="mt-1.5 h-3 w-24" />
+					</div>
+				</div>
+				<div className="space-y-2 border-t border-line-subtle px-4 pt-4 pb-6"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-4 w-2/3" /></div>
+			</div>
+		</div>
+	);
 }
 
 function MessageCard({ message, failures, open, onToggle, ownAddresses, index }: {
@@ -160,7 +189,8 @@ export function MobileThread({ messageId, onClose }: {
 	const refresh = useRefreshMail();
 	const { mailboxes } = useSelectedMailbox();
 	const { openPreparedDraft, openDraftComposer, showNotice } = useCompose();
-	const { move } = useMobileActions();
+	const { move, markOpened } = useMobileActions();
+	const listed = useListedMessage(messageId);
 	const thread = useMobileThread(messageId);
 	const items = useMemo(() => (thread.data?.messages ?? []).filter((message) => message.status !== "draft"), [thread.data]);
 	const failures = useDeliveryFailures(items);
@@ -182,8 +212,8 @@ export function MobileThread({ messageId, onClose }: {
 	const unreadIds = items.filter((message) => !message.read).map((message) => message.id).join(",");
 	useEffect(() => {
 		if (!unreadIds) return;
-		void postJson("/api/messages/bulk", { messageIds: unreadIds.split(","), action: "read" }).then((ok) => { if (ok) refresh(); });
-	}, [unreadIds, refresh]);
+		void markOpened(unreadIds.split(","));
+	}, [unreadIds, markOpened]);
 
 	// A draft opened by its address has no conversation to show: hand it to the composer instead
 	// of leaving an empty page whose Delete button can never be pressed.
@@ -201,11 +231,11 @@ export function MobileThread({ messageId, onClose }: {
 		else router.replace("/m");
 	}
 
-	async function act(action: "archive" | "trash") {
-		setBusy(true);
-		const ok = await move(items.map((message) => message.id), action);
-		setBusy(false);
-		if (ok) back();
+	/** Leaves right away: the row goes with it, and a refusal brings it back with a notice. */
+	function act(action: "archive" | "trash") {
+		if (!items.length) return;
+		void move(items.map((message) => message.id), action, { rowId: messageId });
+		back();
 	}
 
 	/** Files the conversation where the move sheet says, then goes back to the list. */
@@ -282,8 +312,8 @@ export function MobileThread({ messageId, onClose }: {
 					: <IconButton aria-label={t("mobile.thread.back")} onClick={back}><ArrowLeft className="h-5 w-5" /></IconButton>}
 				<div className="flex-1" />
 				<IconButton aria-label={t("mobile.folders.move")} onClick={() => setMoving(true)} disabled={busy || !latest}><FolderInput className="h-5 w-5" /></IconButton>
-				<IconButton aria-label={t("mobile.thread.archive")} onClick={() => void act("archive")} disabled={busy || !latest}><Archive className="h-5 w-5" /></IconButton>
-				<IconButton aria-label={t("mobile.thread.trash")} onClick={() => void act("trash")} disabled={busy || !latest}><Trash2 className="h-5 w-5" /></IconButton>
+				<IconButton aria-label={t("mobile.thread.archive")} onClick={() => act("archive")} disabled={busy || !latest}><Archive className="h-5 w-5" /></IconButton>
+				<IconButton aria-label={t("mobile.thread.trash")} onClick={() => act("trash")} disabled={busy || !latest}><Trash2 className="h-5 w-5" /></IconButton>
 				<IconButton aria-label={isStarred ? t("mobile.thread.unstar") : t("mobile.thread.star")} aria-pressed={isStarred} onClick={() => void toggleStar()} disabled={!latest}>
 					<Star weight={isStarred ? "fill" : undefined} className={cn("h-5 w-5 transition-transform duration-200 active:scale-125", isStarred && "text-accent")} />
 				</IconButton>
@@ -291,7 +321,7 @@ export function MobileThread({ messageId, onClose }: {
 
 			<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-6">
 				{thread.isLoading ? (
-					<div className="flex justify-center py-12"><Spinner size="lg" /></div>
+					<ThreadPlaceholder message={listed} />
 				) : !latest ? (
 					<EmptyState className="py-12">
 						<p>{t(thread.isError && thread.error?.message !== "404" ? "mobile.loadError" : "mobile.thread.notFound")}</p>

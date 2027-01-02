@@ -1,6 +1,8 @@
 // Runs in the MailDesign window on every page load. Only on the app's own site:
-// marks the page as the Windows app and checks for new mail once a minute, so the
-// tray shows the unread count and each new message gets a Windows notification.
+// marks the page as the Windows app and checks for new mail, so the tray shows the
+// unread count and each new message gets a Windows notification. While the page's
+// live connection is up it says when something changed, and the timer is only a
+// safety net; without it the timer asks once a minute.
 (() => {
 	if (window.top !== window || location.hostname !== "mail.adesign.do") return;
 	document.documentElement.dataset.desktopApp = "windows";
@@ -30,7 +32,9 @@
 		}
 	}
 
+	let checkedAt = 0;
 	async function check() {
+		checkedAt = Date.now();
 		try {
 			const counts = await json("/api/messages/counts");
 			const unread = counts?.counts?.folders?.inbox?.unread ?? 0;
@@ -50,6 +54,19 @@
 		}
 	}
 
+	let pending = null;
+	window.addEventListener("mailflare:messages-changed", (event) => {
+		if (event.detail?.localOnly || pending) return;
+		// One check for a burst of changes.
+		pending = setTimeout(() => {
+			pending = null;
+			void check();
+		}, 1_500);
+	});
+
 	setTimeout(check, 5_000);
-	setInterval(check, 60_000);
+	setInterval(() => {
+		const live = document.documentElement.dataset.realtime === "connected";
+		if (Date.now() - checkedAt >= (live ? 290_000 : 55_000)) void check();
+	}, 60_000);
 })();

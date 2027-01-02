@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ContactAvatar } from "@/components/contacts/contact-avatar";
 import { Archive, FolderInput, Inbox, Star, Trash2 } from "@/components/icons";
 import { useCompose } from "@/components/compose/compose-context";
@@ -14,6 +14,8 @@ import type { Message } from "@/hooks/types";
 import { cleanSnippet } from "./mobile-utils";
 
 const SWIPE_COMMIT = 96;
+/** How long the pointer rests on a row before its conversation starts loading. */
+const PREFETCH_DWELL_MS = 70;
 
 export function senderLabel(message: Pick<Message, "fromContactName" | "fromAddr">): string {
 	return message.fromContactName?.trim() || getEmailDisplayName(message.fromAddr);
@@ -33,7 +35,7 @@ function rowTime(createdAt: string, now: Date): string {
  * it, deletes a draft, or puts it back in the inbox (`swipeLeft` says which).
  * A draft opens in the composer instead of as a conversation.
  */
-export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck, undelivered = false }: {
+export const MobileMessageRow = memo(function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwipeRight, onSwipeLeft, swipeLeft = "archive", onOpen, selected = false, checked = false, selecting = false, onCheck, undelivered = false, onIntent }: {
 	message: Message;
 	now: Date;
 	index?: number;
@@ -53,6 +55,8 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	onCheck?: (message: Message, range: boolean) => void;
 	/** A recipient's server refused a message of this conversation. */
 	undelivered?: boolean;
+	/** Desktop view: the pointer rests on the row or presses it, so opening it is likely next. */
+	onIntent?: (message: Message) => void;
 }) {
 	const { t } = useLanguage();
 	const { openDraftComposer } = useCompose();
@@ -63,6 +67,14 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	const [leaving, setLeaving] = useState(false);
 	const start = useRef<{ x: number; y: number; swiping: boolean } | null>(null);
 	const moved = useRef(false);
+	const dwell = useRef<number | null>(null);
+	const desktop = !!onOpen;
+
+	function stopDwell() {
+		if (dwell.current) window.clearTimeout(dwell.current);
+		dwell.current = null;
+	}
+	useEffect(() => stopDwell, []);
 
 	function onPointerDown(event: React.PointerEvent) {
 		if ((!onSwipeLeft && !onSwipeRight) || event.pointerType === "mouse") return;
@@ -103,7 +115,17 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 	}
 
 	return (
-		<li className={cn("mobile-rise relative overflow-hidden", leaving && "transition-opacity duration-200 opacity-0")} style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}>
+		<li
+			data-row={message.id}
+			className={cn("relative overflow-hidden", desktop ? "desktop-row" : "mobile-rise", leaving && "transition-opacity duration-200 opacity-0")}
+			style={desktop ? undefined : { animationDelay: `${Math.min(index, 12) * 25}ms` }}
+			onPointerEnter={onIntent && ((event) => {
+				if (event.pointerType !== "mouse") return;
+				stopDwell();
+				dwell.current = window.setTimeout(() => onIntent(message), PREFETCH_DWELL_MS);
+			})}
+			onPointerLeave={onIntent && stopDwell}
+		>
 			{onSwipeLeft && dx < 0 && (
 				<div className={cn("absolute inset-0 flex items-center justify-end gap-2 px-6 text-sm font-semibold transition-colors", swipeLeft === "delete" ? (dx <= -SWIPE_COMMIT ? "bg-danger text-on-fill" : "bg-danger-tint text-danger") : dx <= -SWIPE_COMMIT ? "bg-primary text-on-fill" : "bg-accent-tint text-accent")} aria-hidden>
 					{swipeLeft === "inbox" ? <Inbox className={cn("h-5 w-5 transition-transform", dx <= -SWIPE_COMMIT && "scale-125")} />
@@ -119,13 +141,17 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				</div>
 			)}
 			<div
-				className={cn("relative flex touch-pan-y items-start gap-3 px-4 py-3 select-none", selected || checked ? "bg-accent-tint" : "bg-surface", onOpen && !selected && "hover:bg-surface-subtle", dx === 0 && "transition-transform duration-200")}
+				className={cn("relative flex touch-pan-y items-start gap-3 px-4 py-3 select-none", selected || checked ? "bg-accent-tint" : "bg-surface", desktop && !selected && !checked && "hover:bg-surface-subtle", desktop ? "transition-colors duration-200" : dx === 0 && "transition-transform duration-200")}
 				style={dx ? { transform: `translateX(${leaving ? -400 : dx}px)` } : undefined}
-				onPointerDown={onPointerDown}
+				onPointerDown={(event) => {
+					onPointerDown(event);
+					onIntent?.(message);
+				}}
 				onPointerMove={onPointerMove}
 				onPointerUp={onPointerEnd}
 				onPointerCancel={onPointerEnd}
 			>
+				{desktop && <span aria-hidden className={cn("absolute inset-y-3 left-0 w-1 origin-center rounded-full bg-primary transition-transform duration-200", selected ? "scale-y-100" : "scale-y-0")} />}
 				{onCheck ? (
 					<span className="group/check relative flex h-10 w-10 shrink-0 items-center justify-center">
 						<ContactAvatar mailboxId={message.mailboxId} address={getEmailAddress(message.fromAddr)} name={name} hasManagedAvatar={message.fromContactHasAvatar} className={cn("h-10 w-10 transition-opacity", (checked || selecting) ? "opacity-0" : "group-hover/check:opacity-0")} />
@@ -142,6 +168,8 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 				)}
 				<Link
 					href={`/m/mail/${message.id}`}
+					// The desktop view opens it beside the list, so the phone page is never needed there.
+					prefetch={desktop ? false : undefined}
 					className="min-w-0 flex-1 focus:outline-none"
 					aria-current={selected ? "true" : undefined}
 					onClick={(event) => {
@@ -199,4 +227,4 @@ export function MobileMessageRow({ message, now, index = 0, onToggleStar, onSwip
 			</div>
 		</li>
 	);
-}
+});

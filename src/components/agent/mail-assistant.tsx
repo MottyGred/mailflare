@@ -29,15 +29,13 @@ export function MailAssistantButton({ layout, className }: { layout: MailAssista
 	// eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target only exists in the browser.
 	useEffect(() => setMounted(true), []);
 
-	// An approved change (moved, archived, a new folder) shows in the lists right away.
+	// A folder the assistant made shows right away. Changed mail is refreshed once by useLiveMailRefresh, which both views run.
 	useEffect(() => {
 		const refresh = () => {
-			for (const key of ["mobile-messages", "mobile-counts", "mobile-folders", "mobile-thread"]) void client.invalidateQueries({ queryKey: [key] });
+			for (const key of ["mobile-messages", "mobile-counts", "mobile-folders"]) void client.invalidateQueries({ queryKey: [key] });
 		};
-		window.addEventListener("mailflare:messages-changed", refresh);
 		window.addEventListener("mailflare:folders-changed", refresh);
 		return () => {
-			window.removeEventListener("mailflare:messages-changed", refresh);
 			window.removeEventListener("mailflare:folders-changed", refresh);
 		};
 	}, [client]);

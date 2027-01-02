@@ -28,8 +28,9 @@ function isNativeApp(): boolean {
 
 // Only loads that have nothing to show yet hold the splash. A refresh of data already on screen (a cached list, a
 // background poll) never keeps it up.
-function isFirstLoad(query: { state: { data: unknown } }): boolean {
-	return query.state.data === undefined;
+// Neither does a query marked `meta.background`, whose answer only decorates a screen that is already useful.
+function isFirstLoad(query: { state: { data: unknown }; meta?: Record<string, unknown> }): boolean {
+	return query.state.data === undefined && query.meta?.background !== true;
 }
 
 // The splash is for entering the app: the home page, sign-in, a typed URL, a bookmark or another site. A full page load

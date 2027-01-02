@@ -46,17 +46,54 @@ fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
 	app.get_webview_window("main")
 }
 
+/// Tells WebView2 whether anyone is looking. Hidden in the tray or minimised, the page stops drawing
+/// and animating and WebView2 gives memory back to Windows; its scripts keep running, so new mail
+/// still arrives. Runtimes too old for the memory setting only skip that part.
+#[cfg(windows)]
+fn set_in_background(window: &WebviewWindow, background: bool) {
+	use webview2_com::Microsoft::Web::WebView2::Win32::{
+		ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+	};
+	use windows::core::Interface;
+
+	let level = if background { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL };
+	let _ = window.with_webview(move |webview| unsafe {
+		let controller = webview.controller();
+		let _ = controller.SetIsVisible(!background);
+		if let Ok(view) = controller.CoreWebView2().and_then(|view| view.cast::<ICoreWebView2_19>()) {
+			let _ = view.SetMemoryUsageTargetLevel(level);
+		}
+	});
+}
+
+#[cfg(not(windows))]
+fn set_in_background(_window: &WebviewWindow, _background: bool) {}
+
 fn show(app: &AppHandle) {
 	if let Some(window) = main_window(app) {
+		// Before the window shows, so it opens already drawn.
+		set_in_background(&window, false);
 		let _ = window.unminimize();
 		let _ = window.show();
 		let _ = window.set_focus();
 	}
 }
 
+/// Opens an address of the desktop view in the page that is already loaded, which keeps what the
+/// person was reading and shows at once. Any other page (sign-in, settings) loads it instead.
+fn open_in_app(window: &WebviewWindow, url: &Url) {
+	let _ = window.eval(open_script(url));
+}
+
+/// The address goes in as a JSON string: a mailto: link comes from outside and must stay text.
+fn open_script(url: &Url) -> String {
+	let href = serde_json::Value::from(url.as_str());
+	format!("(() => {{ const href = {href}; if (!window.__maildesignOpen?.(href)) window.location.assign(href); }})();")
+}
+
 fn open_mailto(app: &AppHandle, mailto: &str) {
 	if let Some(window) = main_window(app) {
-		let _ = window.navigate(compose_url(mailto));
+		open_in_app(&window, &compose_url(mailto));
 	}
 	show(app);
 }
@@ -98,7 +135,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 			"open" => show(app),
 			"compose" => {
 				if let Some(window) = main_window(app) {
-					let _ = window.navigate(Url::parse(&format!("{START_URL}?compose=1")).expect("compose URL"));
+					open_in_app(&window, &Url::parse(&format!("{START_URL}?compose=1")).expect("compose URL"));
 				}
 				show(app);
 			}
@@ -134,6 +171,8 @@ fn build_window(app: &AppHandle, start: Url, hidden: bool) -> tauri::Result<Webv
 		.min_inner_size(480.0, 560.0)
 		.center()
 		.visible(!hidden)
+		// The page's own background, so the window never flashes another colour before the first paint.
+		.background_color(tauri::window::Color(0xF6, 0xF8, 0xFC, 0xFF))
 		.initialization_script(BRIDGE_SCRIPT)
 		// A link to another site leaves the app for the default browser; mailto: opens the composer here.
 		.on_navigation(move |url| {
@@ -203,8 +242,9 @@ pub fn run() {
 			let window = build_window(&handle, start, hidden)?;
 			#[cfg(windows)]
 			paint_title_bar(&window);
-			#[cfg(not(windows))]
-			let _ = window;
+			if hidden {
+				set_in_background(&window, true);
+			}
 			build_tray(&handle)?;
 
 			// The installer registers mailto:; this keeps it registered for a copy run without installing.
@@ -232,9 +272,20 @@ pub fn run() {
 		})
 		// Closing the window keeps MailDesign in the tray, so new mail still arrives.
 		.on_window_event(|window, event| {
-			if let WindowEvent::CloseRequested { api, .. } = event {
-				api.prevent_close();
-				let _ = window.hide();
+			let Some(view) = main_window(window.app_handle()) else { return };
+			match event {
+				WindowEvent::CloseRequested { api, .. } => {
+					api.prevent_close();
+					let _ = window.hide();
+					set_in_background(&view, true);
+				}
+				// Minimising arrives as a resize; coming back (the taskbar, Alt+Tab) as a resize too.
+				WindowEvent::Resized(_) => match (window.is_minimized(), window.is_visible()) {
+					(Ok(true), _) => set_in_background(&view, true),
+					(Ok(false), Ok(true)) => set_in_background(&view, false),
+					_ => {}
+				},
+				_ => {}
 			}
 		})
 		.run(tauri::generate_context!())
@@ -252,6 +303,15 @@ mod tests {
 		assert!(!is_app_url(&Url::parse("https://evil.example/mail.adesign.do").unwrap()));
 		assert!(!is_app_url(&Url::parse("http://mail.adesign.do/").unwrap()));
 		assert!(!is_app_url(&Url::parse("https://mail.adesign.do.evil.example/").unwrap()));
+	}
+
+	#[test]
+	fn a_mailto_link_cannot_leave_its_string() {
+		let script = open_script(&compose_url("mailto:a@b.do?subject=\"});alert(1);//</script>"));
+		let start = script.find("const href = ").unwrap() + "const href = ".len();
+		let end = script.find("; if (").unwrap();
+		let href: String = serde_json::from_str(&script[start..end]).unwrap();
+		assert!(href.starts_with("https://mail.adesign.do/escritorio?mailto="));
 	}
 
 	#[test]
